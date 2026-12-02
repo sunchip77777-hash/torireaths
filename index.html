@@ -218,6 +218,16 @@
     border-radius: 50%; background: rgba(17,24,39,0.78); color: #fff;
     font-size: 12px; font-weight: 800; display: grid; place-items: center;
   }
+  .media-dl {
+    position: absolute; bottom: 3px; right: 3px; padding: 2px 6px;
+    border-radius: 6px; background: rgba(17,24,39,0.78); color: #fff;
+    font-size: 10px; font-weight: 700; text-decoration: none; cursor: pointer;
+  }
+  .bm-media-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-top: 10px; }
+  .bm-media-item { position: relative; flex: 0 0 auto; width: 132px; height: 132px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: #0f172a; }
+  .bm-media-item img, .bm-media-item video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .bm-media-item .bm-dl { position: absolute; bottom: 5px; right: 5px; background: rgba(0,0,0,0.78); color: #fff; border: 0; border-radius: 6px; font-size: 11px; font-weight: 700; padding: 3px 7px; cursor: pointer; text-decoration: none; }
+  .bm-media-item .bm-badge { position: absolute; top: 5px; left: 5px; background: rgba(0,0,0,0.72); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px; }
   .media-idx {
     position: absolute; bottom: 3px; left: 3px; padding: 1px 5px;
     border-radius: 6px; background: rgba(17,24,39,0.72); color: #fff;
@@ -327,6 +337,7 @@
     <button class="nav-btn" data-page="comments" onclick="go('comments')">💬 제휴 댓글 관리</button>
 
     <div class="nav-group-label">글감 &amp; 카드</div>
+    <button class="nav-btn" data-page="benchmarks" onclick="go('benchmarks')">🔖 벤치마킹 보관함</button>
     <button class="nav-btn" data-page="trends" onclick="go('trends')">🔥 트렌드 &amp; 글감</button>
     <button class="nav-btn" data-page="pricecard" onclick="go('pricecard')">📊 역대가 카드 생성기</button>
 
@@ -394,6 +405,7 @@
           </div>
           <div style="display:flex;flex-direction:column;gap:10px;">
             <button class="btn btn-soft" style="justify-content:flex-start;padding:12px 14px;" onclick="go('editor')">✨ 사진 + 페르소나별 제휴 글 한 번에 만들기</button>
+            <button class="btn btn-outline" style="justify-content:flex-start;padding:12px 14px;" onclick="go('benchmarks')">🔖 마음에 드는 스레드 링크 저장 · 내 페르소나로 쓰기</button>
             <button class="btn btn-outline" style="justify-content:flex-start;padding:12px 14px;" onclick="go('personas')">🎭 다른 사람 스레드 계정 벤치마킹 페르소나 만들기</button>
             <button class="btn btn-outline" style="justify-content:flex-start;padding:12px 14px;" onclick="go('pricecard')">📊 초록색 역대가 가격비교 카드 PNG 만들기</button>
             <button class="btn btn-outline" style="justify-content:flex-start;padding:12px 14px;" onclick="go('comments')">💬 공정위 심의문구 + 제휴 댓글 템플릿 편집</button>
@@ -442,6 +454,13 @@
 
       <!-- Step 2 -->
       <div id="editorStep2" class="card" style="display:none;">
+        <div id="edBenchmarkBanner" style="display:none;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:12px 14px;margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div style="font-size:13px;font-weight:800;color:#1e40af;" id="edBenchmarkTitle">🔖 벤치마킹 원글 참고 중</div>
+            <button class="btn btn-outline" style="padding:4px 10px;font-size:12px;" onclick="clearActiveBenchmark()">참고 해제</button>
+          </div>
+          <div id="edBenchmarkPreview" style="font-size:12px;color:#1e3a8a;margin-top:6px;white-space:pre-wrap;max-height:90px;overflow:auto;"></div>
+        </div>
         <h2 style="font-size:17px;font-weight:800;margin-bottom:14px;">2. 상품 정보 · 사진 · 옵션을 입력하세요</h2>
         <div class="grid-2">
           <div>
@@ -750,6 +769,54 @@
       </div>
     </section>
 
+    <!-- 6.5 BENCHMARKS -->
+    <section id="page-benchmarks" class="page">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">🔖 벤치마킹 보관함</h1>
+          <p class="page-sub">마음에 드는 스레드 링크를 넣으면 원글과 사진·영상을 저장해 두고, 나중에 내 페르소나로 바로 변형해 쓸 수 있어요.</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;border:1px solid var(--mint);background:#f8fffe;">
+        <div style="font-weight:800;font-size:15px;margin-bottom:8px;">🔗 스레드 링크로 원글 &amp; 사진·영상 불러오기</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input class="input" id="bmUrlInput" placeholder="https://www.threads.com/@계정/post/... 또는 threads.net/..." style="flex:3;min-width:220px;" />
+          <button class="btn btn-outline" onclick="pasteBenchmarkUrl()">📋 붙여넣기</button>
+          <button class="btn btn-primary" id="btnFetchBenchmark" onclick="fetchBenchmarkFromUrl()">🔍 불러와서 저장</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center;">
+          <input class="input" id="bmTagInput" placeholder="메모 · 태그 (선택, 예: 생활템 후킹 / 영상 참고)" style="flex:1;min-width:200px;" />
+          <span id="bmFetchStatus" style="font-size:12px;color:var(--muted);"></span>
+        </div>
+
+        <details style="margin-top:12px;">
+          <summary style="font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;">✍️ 링크가 비공개이거나 직접 입력해서 저장하려면 여기를 누르세요</summary>
+          <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
+            <div class="grid-2">
+              <input class="input" id="bmManualAuthor" placeholder="원글 작성자 (예: @sample)" />
+              <input class="input" id="bmManualUrl" placeholder="원글 링크 (선택)" />
+            </div>
+            <textarea class="input" id="bmManualText" placeholder="벤치마킹할 원글 내용을 그대로 붙여넣어 주세요."></textarea>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <label class="btn btn-outline" style="cursor:pointer;">
+                <input type="file" id="bmManualMedia" accept="image/*,video/*" multiple style="display:none;" onchange="handleManualBmMedia(event)" />
+                📷 사진·영상 직접 추가
+              </label>
+              <span id="bmManualMediaCount" style="font-size:12px;color:var(--muted);">첨부 없음</span>
+              <button class="btn btn-primary" style="margin-left:auto;" onclick="saveManualBenchmark()">💾 직접 보관함에 저장</button>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
+        <div style="font-weight:800;font-size:15px;">저장된 벤치마킹 글 (<span id="bmCount">0</span>건)</div>
+        <input class="input" id="bmSearch" placeholder="원글 내용·작성자·메모 검색" style="max-width:260px;" oninput="renderBenchmarks()" />
+      </div>
+      <div id="benchmarksList" style="display:flex;flex-direction:column;gap:12px;"></div>
+    </section>
+
     <!-- 7. TRENDS -->
     <section id="page-trends" class="page">
       <div class="page-header">
@@ -856,9 +923,9 @@
 <nav class="mobile-tabs">
   <button class="active" data-page="home" onclick="go('home')">🏠<span>홈</span></button>
   <button data-page="editor" onclick="go('editor')">✨<span>에디터</span></button>
+  <button data-page="benchmarks" onclick="go('benchmarks')">🔖<span>벤치마킹</span></button>
   <button data-page="personas" onclick="go('personas')">🎭<span>페르소나</span></button>
   <button data-page="posts" onclick="go('posts')">📦<span>보관함</span></button>
-  <button data-page="pricecard" onclick="go('pricecard')">📊<span>카드</span></button>
 </nav>
 
 <div class="toast" id="toast"></div>
@@ -940,6 +1007,7 @@ const DEFAULT_DATA = {
     { id: 't3', name: '정보 큐레이션형', body: '[심의문구]\n\n정리해 둔 링크 참고해봐 👇\n📌 [제휴링크]' }
   ],
   posts: [],
+  benchmarks: [],
   trends: [
     { cat: '육아 · 생활필수', badge: '인기', items: ['아기 물티슈 대용량', '겨울 실내건조 세제', '스테인리스 밀폐용기', '기저귀 핫딜 비교'] },
     { cat: '겨울 · 연말 시즌', badge: '시즌', items: ['크리스마스 트리 1.8m', '손가락 뚫린 발열장갑', '벽난로 미스트 가습기', '자카드 포인트 발매트'] },
@@ -951,7 +1019,9 @@ const DEFAULT_DATA = {
 let state = loadData();
 let currentStep = 1;
 let currentDrafts = [];
-let editorMedia = []; // [{ id, type: 'image'|'video', name, dataUrl }]
+let editorMedia = []; // [{ id, type: 'image'|'video', name, dataUrl, remoteUrl }]
+let activeBenchmarkId = null;
+let manualBmMedia = [];
 let postFilter = 'all';
 
 function loadData() {
@@ -997,6 +1067,7 @@ function go(page) {
   });
   if (page === 'editor') renderEditorInit();
   if (page === 'posts') renderPosts();
+  if (page === 'benchmarks') renderBenchmarks();
   if (page === 'accounts') renderAccounts();
   if (page === 'personas') renderPersonas();
   if (page === 'comments') renderTemplates();
@@ -1096,8 +1167,9 @@ function renderMediaGrid() {
   if (!wrap) return;
   wrap.innerHTML = editorMedia.map((m, i) => `
     <div class="media-thumb">
-      ${m.type === 'image' ? `<img src="${m.dataUrl}" alt="" />` : `<video src="${m.dataUrl}" muted></video>`}
+      ${m.type === 'image' ? `<img src="${esc(m.dataUrl)}" alt="" />` : `<video src="${esc(m.dataUrl)}" muted></video>`}
       <span class="media-idx">${i + 1}</span>
+      ${m.remoteUrl ? `<a class="media-dl" href="${esc(m.remoteUrl)}" target="_blank" rel="noopener" title="원본 열기/저장">💾</a>` : ''}
       <button class="media-del" onclick="removeMedia('${m.id}')" title="삭제">×</button>
     </div>
   `).join('');
@@ -1373,6 +1445,8 @@ async function regenerateOneDraft(idx) {
 }
 
 async function callGemini(persona, title, point, origPrice, salePrice, useEmoji, mediaList) {
+  const bm = activeBenchmarkId ? (state.benchmarks || []).find(b => b.id === activeBenchmarkId) : null;
+  const bmSection = bm ? `\n[벤치마킹 원글 참고]\n- 원글 작성자: ${bm.authorDisplay || bm.handle}\n- 원글 내용:\n${bm.text}\n→ 위 원글의 후킹 흐름과 설득 구조를 참고하되, 문장을 그대로 베끼지 말고 아래 내 페르소나 말투와 제품 정보에 맞게 완전히 새롭게 다시 써줘.\n` : '';
   const promptText = `너는 Threads(스레드) 크리에이터야.
 중요 규칙:
 1. 사용자가 입력한 '제품 포인트' 문구를 절대 그대로 복사해서 나열하지 마.
@@ -1383,7 +1457,7 @@ async function callGemini(persona, title, point, origPrice, salePrice, useEmoji,
 - 이름: ${persona.name}
 - 말투/스타일 지시: ${persona.prompt}
 - 참고 오프닝 훅: ${(persona.hooks || []).join(' / ')}
-
+${bmSection}
 [제품 정보]
 - 제품명/주제: ${title}
 - 핵심 포인트(풀어서 설명할 재료): ${point || '실사용 만족도 높음'}
@@ -1990,6 +2064,381 @@ function resetAll() {
   if (!confirm('정말 모든 보관함과 설정을 초기화할까요?')) return;
   state = structuredClone(DEFAULT_DATA);
   saveData(); refreshStats(); toast('초기화 완료');
+}
+
+/* BENCHMARK ARCHIVE */
+function parseThreadsPostUrl(rawUrl) {
+  const s = (rawUrl || '').trim();
+  const m = s.match(/https?:\/\/(?:www\.)?threads\.(?:net|com)\/@?([A-Za-z0-9._]+)\/post\/([A-Za-z0-9_-]+)/i);
+  if (!m) return null;
+  const handle = m[1];
+  const postId = m[2];
+  return {
+    handle,
+    postId,
+    cleanUrl: `https://www.threads.com/@${handle}/post/${postId}`,
+    embedUrl: `https://www.threads.net/@${handle}/post/${postId}/embed`
+  };
+}
+
+function decodeHtmlAndEscapes(str) {
+  return (str || '')
+    .replace(/\\u0026/g, '&')
+    .replace(/\\\//g, '/')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"');
+}
+
+function isPostMediaUrl(url) {
+  if (!url || !/^https?:\/\//.test(url)) return false;
+  if (url.includes('static.cdninstagram.com') || url.includes('rsrc.php')) return false;
+  if (url.includes('s150x150') || url.includes('s100x100') || url.includes('t51.82787-19')) return false;
+  return url.includes('scontent') || url.includes('fbcdn.net') || url.includes('cdninstagram.com');
+}
+
+function mediaDedupKey(url) {
+  try {
+    const u = new URL(url);
+    return u.pathname.split('/').pop() || url;
+  } catch { return url; }
+}
+
+async function fetchThreadsPostData(rawUrl) {
+  const parsed = parseThreadsPostUrl(rawUrl);
+  if (!parsed) throw new Error('올바른 스레드 게시글 링크(@계정/post/...)가 아니에요.');
+
+  const [mdRes, htmlRes, microRes] = await Promise.allSettled([
+    fetch(`https://r.jina.ai/${parsed.embedUrl}`).then(r => r.ok ? r.text() : ''),
+    fetch(`https://r.jina.ai/${parsed.embedUrl}`, { headers: { 'X-Return-Format': 'html' } }).then(r => r.ok ? r.text() : ''),
+    fetch(`https://api.microlink.io?url=${encodeURIComponent(parsed.cleanUrl)}`).then(r => r.ok ? r.json() : null)
+  ]);
+
+  const mdText = mdRes.status === 'fulfilled' ? mdRes.value : '';
+  const htmlText = htmlRes.status === 'fulfilled' ? decodeHtmlAndEscapes(htmlRes.value) : '';
+  const microData = (microRes.status === 'fulfilled' && microRes.value?.status === 'success') ? microRes.value.data : null;
+
+  let text = '';
+  if (microData?.description) {
+    text = microData.description.trim();
+  }
+  if (!text && mdText) {
+    const lines = mdText.split('\n').map(l => l.trim()).filter(Boolean);
+    const followIdx = lines.findIndex(l => l.includes('intent/follow'));
+    const bodyLines = [];
+    for (let i = (followIdx >= 0 ? followIdx + 1 : 0); i < lines.length; i++) {
+      const l = lines[i];
+      if (l.startsWith('![')) break;
+      if (l.startsWith('Title:') || l.startsWith('URL Source:') || l.startsWith('Markdown Content:') || l.startsWith('[](https://www.threads')) continue;
+      bodyLines.push(l.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1'));
+    }
+    text = bodyLines.join('\n').trim();
+  }
+
+  const images = [];
+  const videos = [];
+  const seenImg = new Set();
+  const seenVid = new Set();
+
+  const addImg = (u) => {
+    const clean = decodeHtmlAndEscapes(u).replace(/[)"'\s\\]+$/, '');
+    if (!isPostMediaUrl(clean)) return;
+    const key = mediaDedupKey(clean);
+    if (!seenImg.has(key)) { seenImg.add(key); images.push(clean); }
+  };
+  const addVid = (u) => {
+    const clean = decodeHtmlAndEscapes(u).replace(/[)"'\s\\]+$/, '');
+    if (!clean || !/^https?:\/\//.test(clean)) return;
+    const key = mediaDedupKey(clean);
+    if (!seenVid.has(key)) { seenVid.add(key); videos.push(clean); }
+  };
+
+  if (htmlText) {
+    const vidMatches = htmlText.match(/https?:\/\/[^"'\s<>\\]+\.mp4[^"'\s<>\\]*/gi) || [];
+    vidMatches.forEach(addVid);
+    const imgMatches = htmlText.match(/https?:\/\/scontent[^"'\s<>\\]+/gi) || [];
+    imgMatches.forEach(addImg);
+  }
+  if (mdText) {
+    const mdImgRegex = /!\[[^\]]*\]\((https?:\/\/[^)]+)\)/g;
+    let m;
+    while ((m = mdImgRegex.exec(mdText)) !== null) {
+      addImg(m[1]);
+    }
+  }
+  if (microData?.video?.url) addVid(microData.video.url);
+  if (microData?.image?.url && !images.length) addImg(microData.image.url);
+
+  const authorTitle = microData?.title ? microData.title.replace(/\s+on Threads$/i, '').trim() : `@${parsed.handle}`;
+  return {
+    handle: '@' + parsed.handle,
+    authorDisplay: authorTitle,
+    url: parsed.cleanUrl,
+    text,
+    images,
+    videos
+  };
+}
+
+async function pasteBenchmarkUrl() {
+  try {
+    const txt = await navigator.clipboard.readText();
+    if (txt) {
+      document.getElementById('bmUrlInput').value = txt.trim();
+      toast('링크를 붙여넣었어요!');
+    }
+  } catch {
+    toast('브라우저 권한상 직접 길게 눌러 붙여넣어 주세요!');
+  }
+}
+
+async function fetchBenchmarkFromUrl() {
+  const input = document.getElementById('bmUrlInput');
+  const rawUrl = input.value.trim();
+  const tag = document.getElementById('bmTagInput').value.trim();
+  const statusEl = document.getElementById('bmFetchStatus');
+  const btn = document.getElementById('btnFetchBenchmark');
+
+  if (!rawUrl) { toast('스레드 게시글 링크를 입력해 주세요!'); return; }
+  btn.disabled = true;
+  btn.textContent = '불러오는 중...';
+  statusEl.textContent = '원글 본문과 사진·영상을 추출하고 있어요...';
+
+  try {
+    const data = await fetchThreadsPostData(rawUrl);
+    if (!data.text && !data.images.length && !data.videos.length) {
+      throw new Error('원글 내용을 찾지 못했어요. 비공개 계정이거나 삭제된 글일 수 있어요.');
+    }
+    const item = {
+      id: 'bm_' + Date.now(),
+      handle: data.handle,
+      authorDisplay: data.authorDisplay,
+      url: data.url,
+      text: data.text || '(본문 텍스트 없음 · 미디어 게시물)',
+      images: data.images,
+      videos: data.videos,
+      tag,
+      createdAt: new Date().toLocaleDateString('ko-KR')
+    };
+    state.benchmarks = state.benchmarks || [];
+    state.benchmarks.unshift(item);
+    saveData();
+    input.value = '';
+    document.getElementById('bmTagInput').value = '';
+    statusEl.textContent = `저장 완료! (사진 ${data.images.length}장 · 영상 ${data.videos.length}개)`;
+    renderBenchmarks();
+    toast('벤치마킹 보관함에 저장됐어요!');
+  } catch (e) {
+    statusEl.textContent = e.message || '불러오기에 실패했어요.';
+    toast(e.message || '불러오기 실패');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔍 불러와서 저장';
+  }
+}
+
+function handleManualBmMedia(e) {
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+  files.forEach(file => {
+    if (file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        manualBmMedia.push({ type: 'image', url: ev.target.result });
+        document.getElementById('bmManualMediaCount').textContent = `사진·영상 ${manualBmMedia.length}개 선택됨`;
+      };
+      reader.readAsDataURL(file);
+    } else if (file.type.startsWith('video/')) {
+      const url = URL.createObjectURL(file);
+      manualBmMedia.push({ type: 'video', url });
+      document.getElementById('bmManualMediaCount').textContent = `사진·영상 ${manualBmMedia.length}개 선택됨`;
+    }
+  });
+  e.target.value = '';
+}
+
+function saveManualBenchmark() {
+  const text = document.getElementById('bmManualText').value.trim();
+  const author = document.getElementById('bmManualAuthor').value.trim() || '@직접입력';
+  const url = document.getElementById('bmManualUrl').value.trim();
+  const tag = document.getElementById('bmTagInput').value.trim();
+  if (!text && !manualBmMedia.length) { toast('원글 내용이나 사진·영상을 넣어 주세요!'); return; }
+
+  const item = {
+    id: 'bm_' + Date.now(),
+    handle: author.startsWith('@') ? author : '@' + author,
+    authorDisplay: author,
+    url,
+    text,
+    images: manualBmMedia.filter(m => m.type === 'image').map(m => m.url),
+    videos: manualBmMedia.filter(m => m.type === 'video').map(m => m.url),
+    tag,
+    createdAt: new Date().toLocaleDateString('ko-KR')
+  };
+  state.benchmarks = state.benchmarks || [];
+  state.benchmarks.unshift(item);
+  saveData();
+  document.getElementById('bmManualText').value = '';
+  document.getElementById('bmManualAuthor').value = '';
+  document.getElementById('bmManualUrl').value = '';
+  manualBmMedia = [];
+  document.getElementById('bmManualMediaCount').textContent = '첨부 없음';
+  renderBenchmarks();
+  toast('보관함에 직접 저장했어요!');
+}
+
+async function refreshBenchmarkMedia(id) {
+  const bm = (state.benchmarks || []).find(b => b.id === id);
+  if (!bm || !bm.url) { toast('원글 링크가 없는 항목이에요.'); return; }
+  toast('최신 사진·영상을 다시 불러오는 중...');
+  try {
+    const data = await fetchThreadsPostData(bm.url);
+    if (data.images.length) bm.images = data.images;
+    if (data.videos.length) bm.videos = data.videos;
+    if (data.text && bm.text.startsWith('(본문 텍스트 없음')) bm.text = data.text;
+    saveData();
+    renderBenchmarks();
+    toast(`갱신 완료! (사진 ${bm.images.length}장 · 영상 ${bm.videos.length}개)`);
+  } catch (e) {
+    toast(e.message || '다시 불러오기에 실패했어요.');
+  }
+}
+
+function useBenchmarkInEditor(id) {
+  const bm = (state.benchmarks || []).find(b => b.id === id);
+  if (!bm) return;
+  activeBenchmarkId = bm.id;
+
+  editorMedia = [];
+  (bm.images || []).forEach((url, idx) => {
+    editorMedia.push({
+      id: 'bm_img_' + Date.now() + '_' + idx,
+      type: 'image',
+      name: `benchmark_img_${idx + 1}.jpg`,
+      dataUrl: url,
+      remoteUrl: url.startsWith('http') ? url : ''
+    });
+  });
+  (bm.videos || []).forEach((url, idx) => {
+    editorMedia.push({
+      id: 'bm_vid_' + Date.now() + '_' + idx,
+      type: 'video',
+      name: `benchmark_vid_${idx + 1}.mp4`,
+      dataUrl: url,
+      remoteUrl: url.startsWith('http') ? url : ''
+    });
+  });
+
+  go('editor');
+  const hasSelected = state.accounts.some(a => a.selected);
+  setStep(hasSelected ? 2 : 1);
+
+  const banner = document.getElementById('edBenchmarkBanner');
+  if (banner) {
+    banner.style.display = 'block';
+    document.getElementById('edBenchmarkTitle').textContent = `🔖 ${bm.authorDisplay || bm.handle} 원글 참고 중 (사진 ${bm.images?.length || 0} · 영상 ${bm.videos?.length || 0})`;
+    document.getElementById('edBenchmarkPreview').textContent = bm.text;
+  }
+  const titleEl = document.getElementById('edTitle');
+  const pointEl = document.getElementById('edPoint');
+  if (!titleEl.value.trim()) {
+    const firstLine = (bm.text || '').split('\n')[0].slice(0, 36);
+    titleEl.value = firstLine || '벤치마킹 상품';
+  }
+  if (!pointEl.value.trim()) {
+    pointEl.value = bm.text;
+  }
+  renderMediaGrid();
+  toast('원글과 사진·영상을 에디터로 불러왔어요!');
+}
+
+function clearActiveBenchmark() {
+  activeBenchmarkId = null;
+  const banner = document.getElementById('edBenchmarkBanner');
+  if (banner) banner.style.display = 'none';
+  toast('벤치마킹 참고를 해제했어요.');
+}
+
+function benchmarkToPersona(id) {
+  const bm = (state.benchmarks || []).find(b => b.id === id);
+  if (!bm) return;
+  go('personas');
+  switchPersonaTab('bench');
+  const handleEl = document.getElementById('benchHandle');
+  const samplesEl = document.getElementById('benchSamples');
+  if (handleEl) handleEl.value = bm.handle || '';
+  if (samplesEl) samplesEl.value = bm.text || '';
+  toast('페르소나 만들기 화면에 원글을 채워뒀어요!');
+}
+
+function deleteBenchmark(id) {
+  state.benchmarks = (state.benchmarks || []).filter(b => b.id !== id);
+  saveData();
+  renderBenchmarks();
+  toast('보관함에서 삭제했어요.');
+}
+
+function renderBenchmarks() {
+  const list = state.benchmarks || [];
+  const q = (document.getElementById('bmSearch')?.value || '').trim().toLowerCase();
+  const filtered = list.filter(b =>
+    !q ||
+    (b.text || '').toLowerCase().includes(q) ||
+    (b.handle || '').toLowerCase().includes(q) ||
+    (b.tag || '').toLowerCase().includes(q)
+  );
+  const cntEl = document.getElementById('bmCount');
+  if (cntEl) cntEl.textContent = filtered.length;
+  const wrap = document.getElementById('benchmarksList');
+  if (!wrap) return;
+
+  if (!filtered.length) {
+    wrap.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);padding:34px;">아직 저장된 벤치마킹 글이 없어요.<br>위에서 스레드 링크를 넣고 불러와 보세요!</div>`;
+    return;
+  }
+
+  wrap.innerHTML = filtered.map(b => {
+    const imgs = b.images || [];
+    const vids = b.videos || [];
+    const mediaHtml = (imgs.length || vids.length) ? `
+      <div class="bm-media-strip">
+        ${vids.map((v, i) => `
+          <div class="bm-media-item">
+            <video src="${esc(v)}" controls playsinline preload="metadata"></video>
+            <span class="bm-badge">🎬 영상 ${i + 1}</span>
+            <a class="bm-dl" href="${esc(v)}" target="_blank" rel="noopener">열기/저장</a>
+          </div>
+        `).join('')}
+        ${imgs.map((img, i) => `
+          <div class="bm-media-item">
+            <a href="${esc(img)}" target="_blank" rel="noopener"><img src="${esc(img)}" alt="" loading="lazy" /></a>
+            <span class="bm-badge">📷 ${i + 1}</span>
+            <a class="bm-dl" href="${esc(img)}" target="_blank" rel="noopener">원본</a>
+          </div>
+        `).join('')}
+      </div>` : '';
+
+    return `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <div>
+          <span style="font-weight:800;font-size:14px;">${esc(b.authorDisplay || b.handle)}</span>
+          <span style="font-size:12px;color:var(--muted);margin-left:6px;">${esc(b.createdAt || '')}</span>
+          ${b.tag ? `<span class="badge badge-mint" style="margin-left:6px;">${esc(b.tag)}</span>` : ''}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${b.url ? `<a class="btn btn-outline" style="padding:4px 9px;font-size:12px;" href="${esc(b.url)}" target="_blank" rel="noopener">원글 보기 ↗</a>` : ''}
+          ${b.url ? `<button class="btn btn-outline" style="padding:4px 9px;font-size:12px;" onclick="refreshBenchmarkMedia('${b.id}')">🔄 미디어 갱신</button>` : ''}
+        </div>
+      </div>
+      <div style="white-space:pre-wrap;font-size:13px;line-height:1.6;background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px 12px;">${esc(b.text)}</div>
+      ${mediaHtml}
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="useBenchmarkInEditor('${b.id}')">✨ 내 페르소나로 쓰기</button>
+        <button class="btn btn-outline" onclick="copyText(state.benchmarks.find(x=>x.id==='${b.id}').text, '원글 복사됐어요!')">📋 원글 복사</button>
+        <button class="btn btn-outline" onclick="benchmarkToPersona('${b.id}')">🎭 말투 벤치마킹</button>
+        <button class="btn btn-danger" style="margin-left:auto;padding:7px 11px;" onclick="deleteBenchmark('${b.id}')">삭제</button>
+      </div>
+    </div>`;
+  }).join('');
 }
 
 refreshStats();
