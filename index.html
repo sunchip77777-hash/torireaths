@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>토리레쓰 (ToriReaths) - 나만의 스레드 제휴 스튜디오</title>
-<meta name="description" content="스레드 제휴 글쓰기 스튜디오 - 멀티에디터, 페르소나, 제휴 댓글 템플릿, 역대가 카드 생성기" />
+<meta name="description" content="스레드 제휴 글쓰기 스튜디오 - 멀티에디터, 사진 첨부, 링크 미리보기 제어, 벤치마킹 페르소나, 제휴 댓글, 역대가 카드" />
 <meta name="theme-color" content="#10b981" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -40,7 +40,6 @@
   button { cursor: pointer; border: none; background: none; }
 
   .app { display: flex; min-height: 100vh; }
-  /* Sidebar */
   .sidebar {
     width: 248px;
     background: var(--card);
@@ -99,7 +98,6 @@
     padding: 6px 10px; border-radius: 999px; font-weight: 700; font-size: 12px;
   }
 
-  /* Mobile Header */
   .mobile-bar {
     display: none;
     position: sticky; top: 0; z-index: 30;
@@ -118,7 +116,6 @@
   }
   .mobile-tabs button.active { color: #059669; }
 
-  /* Main */
   .main { flex: 1; padding: 28px 32px 60px; max-width: 1160px; width: 100%; margin: 0 auto; }
   .page { display: none; }
   .page.active { display: block; animation: fadeIn .18s ease; }
@@ -157,9 +154,10 @@
   .badge-mint { background: var(--mint-soft); color: #047857; }
   .badge-warn { background: #fef3c7; color: #b45309; }
   .badge-blue { background: #eff6ff; color: #1d4ed8; }
+  .badge-purple { background: #f5f3ff; color: #6d28d9; }
 
   .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
-  .field label { font-size: 13px; font-weight: 700; color: #374151; display: flex; align-items: center; gap: 6px; }
+  .field label { font-size: 13px; font-weight: 700; color: #374151; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .input, textarea.input, select.input {
     width: 100%; padding: 10px 12px; border: 1px solid var(--border);
     border-radius: 10px; background: #fff; font-size: 14px;
@@ -168,10 +166,7 @@
   .input:focus { border-color: var(--mint); box-shadow: 0 0 0 3px rgba(18, 211, 157, 0.12); }
   textarea.input { resize: vertical; min-height: 96px; }
 
-  /* Stepper */
-  .stepper {
-    display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap;
-  }
+  .stepper { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
   .step-pill {
     flex: 1; min-width: 110px;
     padding: 10px 14px; border-radius: 12px;
@@ -189,7 +184,6 @@
   .step-pill.active .step-num { background: var(--mint); color: #fff; }
   .step-pill.done .step-num { background: #10b981; color: #fff; }
 
-  /* Account / Persona Chips */
   .acc-chip {
     border: 2px solid var(--border); border-radius: 14px; padding: 12px 14px;
     display: flex; align-items: center; gap: 10px; background: #fff;
@@ -203,6 +197,53 @@
     flex-shrink: 0;
   }
 
+  /* Upload Dropzone & Media Grid */
+  .upload-box {
+    border: 2px dashed #cbd5e1; border-radius: 12px; padding: 16px;
+    text-align: center; background: #f8fafc; cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .upload-box:hover { border-color: var(--mint); background: var(--mint-soft); }
+  .media-grid {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px;
+  }
+  .media-thumb {
+    position: relative; width: 78px; height: 78px; border-radius: 10px;
+    overflow: hidden; border: 1px solid var(--border); background: #f3f4f6;
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .media-thumb img, .media-thumb video { width: 100%; height: 100%; object-fit: cover; }
+  .media-del {
+    position: absolute; top: 3px; right: 3px; width: 20px; height: 20px;
+    border-radius: 50%; background: rgba(17,24,39,0.78); color: #fff;
+    font-size: 12px; font-weight: 800; display: grid; place-items: center;
+  }
+  .media-idx {
+    position: absolute; bottom: 3px; left: 3px; padding: 1px 5px;
+    border-radius: 6px; background: rgba(17,24,39,0.72); color: #fff;
+    font-size: 10px; font-weight: 800;
+  }
+
+  /* Toggle Switch */
+  .opt-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: #fff;
+  }
+  .switch {
+    position: relative; width: 42px; height: 24px; flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; inset: 0; background: #d1d5db; border-radius: 999px;
+    transition: .2s; cursor: pointer;
+  }
+  .slider:before {
+    content: ""; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px;
+    background: #fff; border-radius: 50%; transition: .2s; box-shadow: 0 1px 3px rgba(0,0,0,.2);
+  }
+  .switch input:checked + .slider { background: var(--mint); }
+  .switch input:checked + .slider:before { transform: translateX(18px); }
+
   /* Threads Preview */
   .threads-preview {
     border: 1px solid var(--border); border-radius: 16px; padding: 16px;
@@ -212,9 +253,26 @@
   .tp-line {
     width: 2px; background: #e5e7eb; margin: 6px auto; flex: 1; min-height: 24px;
   }
-  .tp-body { flex: 1; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+  .tp-body { flex: 1; font-size: 14px; white-space: pre-wrap; word-break: break-word; min-width: 0; }
   .tp-handle { font-weight: 800; font-size: 14px; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
   .tp-actions { display: flex; gap: 12px; margin-top: 10px; color: var(--muted); font-size: 13px; }
+  .tp-media-strip {
+    display: flex; gap: 6px; overflow-x: auto; margin-top: 10px; padding-bottom: 4px;
+  }
+  .tp-media-strip img, .tp-media-strip video {
+    width: 112px; height: 112px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); flex-shrink: 0;
+  }
+  .tp-link-card {
+    margin-top: 8px; border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 12px; background: #f9fafb; font-size: 12px; color: #4b5563;
+  }
+
+  .tab-bar { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tab-btn {
+    padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700;
+    background: #f3f4f6; color: #4b5563;
+  }
+  .tab-btn.active { background: var(--mint-soft); color: #047857; border: 1px solid var(--mint); }
 
   .chip-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
   .var-chip {
@@ -287,7 +345,7 @@
       <div class="page-header">
         <div>
           <h1 class="page-title">안녕하세요 👋</h1>
-          <p class="page-sub">드레쓰 구조 그대로, 내 브라우저에서 바로 쓰는 스레드 제휴 스튜디오예요.</p>
+          <p class="page-sub">드레쓰처럼 사진 첨부, 링크 미리보기 끄기, 벤치마킹 페르소나까지 한 번에 써 보세요.</p>
         </div>
         <button class="btn btn-primary" onclick="go('editor')">✨ 멀티에디터 시작하기</button>
       </div>
@@ -335,10 +393,10 @@
             <h2 style="font-size:16px;font-weight:800;">빠른 작업</h2>
           </div>
           <div style="display:flex;flex-direction:column;gap:10px;">
-            <button class="btn btn-soft" style="justify-content:flex-start;padding:12px 14px;" onclick="go('editor')">✨ 한 번에 3개 계정 제휴 글 + 댓글 타래 만들기</button>
+            <button class="btn btn-soft" style="justify-content:flex-start;padding:12px 14px;" onclick="go('editor')">✨ 사진 + 페르소나별 제휴 글 한 번에 만들기</button>
+            <button class="btn btn-outline" style="justify-content:flex-start;padding:12px 14px;" onclick="go('personas')">🎭 다른 사람 스레드 계정 벤치마킹 페르소나 만들기</button>
             <button class="btn btn-outline" style="justify-content:flex-start;padding:12px 14px;" onclick="go('pricecard')">📊 초록색 역대가 가격비교 카드 PNG 만들기</button>
             <button class="btn btn-outline" style="justify-content:flex-start;padding:12px 14px;" onclick="go('comments')">💬 공정위 심의문구 + 제휴 댓글 템플릿 편집</button>
-            <button class="btn btn-outline" style="justify-content:flex-start;padding:12px 14px;" onclick="go('trends')">🔥 오늘의 추천 글감으로 바로 에디터 열기</button>
           </div>
         </div>
       </div>
@@ -357,13 +415,13 @@
       <div class="page-header">
         <div>
           <h1 class="page-title">스마트 멀티에디터</h1>
-          <p class="page-sub">계정·페르소나·상품 정보만 넣으면 본문과 제휴 첫 댓글을 계정별로 나눠 써 드려요.</p>
+          <p class="page-sub">제품 포인트만 넣어도 페르소나 말투에 맞춰 설명을 부연해서 본문과 댓글을 써 드려요.</p>
         </div>
       </div>
 
       <div class="stepper">
         <button class="step-pill active" id="stepPill1" onclick="setStep(1)"><span class="step-num">1</span> 계정 선택</button>
-        <button class="step-pill" id="stepPill2" onclick="setStep(2)"><span class="step-num">2</span> 주제·상품</button>
+        <button class="step-pill" id="stepPill2" onclick="setStep(2)"><span class="step-num">2</span> 주제·사진·옵션</button>
         <button class="step-pill" id="stepPill3" onclick="setStep(3)"><span class="step-num">3</span> 글 다듬기</button>
         <button class="step-pill" id="stepPill4" onclick="setStep(4)"><span class="step-num">4</span> 저장·예약</button>
       </div>
@@ -384,7 +442,7 @@
 
       <!-- Step 2 -->
       <div id="editorStep2" class="card" style="display:none;">
-        <h2 style="font-size:17px;font-weight:800;margin-bottom:14px;">2. 상품·주제와 제휴 플랫폼을 입력하세요</h2>
+        <h2 style="font-size:17px;font-weight:800;margin-bottom:14px;">2. 상품 정보 · 사진 · 옵션을 입력하세요</h2>
         <div class="grid-2">
           <div>
             <div class="field">
@@ -399,48 +457,91 @@
             </div>
             <div class="field">
               <label>제품명 / 주제 <span class="badge badge-mint">필수</span></label>
-              <input class="input" id="edTitle" placeholder="예: 무선 미니 가습기 / 발열 장갑" />
+              <input class="input" id="edTitle" placeholder="예: 픽켄드 자카드 발매트 / 무선 미니 가습기" />
             </div>
             <div class="field">
-              <label>핵심 소구점 / 포인트 (한두 줄)</label>
-              <textarea class="input" id="edPoint" placeholder="예: 연말 홈파티 오브제로 쓰다 냄비받침 3개로 분리됨, 크리스마스 선물 딱임"></textarea>
+              <label>제품 포인트 · 특징 <span class="badge badge-blue">페르소나가 말투에 맞게 풀어서 설명해요</span></label>
+              <textarea class="input" id="edPoint" placeholder="예: 10mm 도톰함, 미끄럼방지 논슬립, 세탁기 빨래 가능, 집들이 선물 추천"></textarea>
+            </div>
+            <div class="field">
+              <label>사진 · 동영상 첨부 <span class="badge">선택 · 여러 장 가능</span></label>
+              <label class="upload-box">
+                <input type="file" id="edMediaInput" accept="image/*,video/*" multiple style="display:none;" onchange="handleMediaUpload(event)" />
+                <div style="font-weight:800;font-size:13px;color:#059669;">📷 여기를 눌러 사진 · 동영상 올리기</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:3px;">여러 장 선택 가능 · 스레드 미리보기에도 같이 떠요</div>
+              </label>
+              <div class="media-grid" id="edMediaGrid"></div>
             </div>
           </div>
           <div>
             <div class="grid-2">
               <div class="field">
                 <label>정상가</label>
-                <input class="input" id="edOrigPrice" placeholder="예: 31,400원" />
+                <input class="input" id="edOrigPrice" placeholder="예: 43,000원" />
               </div>
               <div class="field">
                 <label>특가 / 할인가</label>
-                <input class="input" id="edSalePrice" placeholder="예: 19,900원 (63%↓)" />
+                <input class="input" id="edSalePrice" placeholder="예: 14,365원 (66%↓)" />
               </div>
             </div>
             <div class="field">
               <label>제휴 단축 링크</label>
-              <input class="input" id="edLink" placeholder="https://link.coupang.com/..." />
+              <input class="input" id="edLink" placeholder="https://link.coupang.com/... 또는 https://ozip.me/...?af" />
             </div>
             <div class="field">
               <label>적용할 댓글 템플릿</label>
               <select class="input" id="edCommentTpl"></select>
             </div>
             <div class="field">
-              <label>작성 방식</label>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <label style="font-weight:600;display:flex;align-items:center;gap:6px;cursor:pointer;">
-                  <input type="checkbox" id="edUseEmoji" checked /> 오늘 주기 이모지(💎) 넣기
-                </label>
-                <label style="font-weight:600;display:flex;align-items:center;gap:6px;cursor:pointer;">
-                  <input type="checkbox" id="edUseAI" /> Gemini AI로 다듬기 (API 키 있을 때)
-                </label>
+              <label>타래 수 · 링크 미리보기 옵션</label>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <div class="opt-row">
+                  <div>
+                    <div style="font-size:13px;font-weight:700;">링크 미리보기 카드</div>
+                    <div style="font-size:11px;color:var(--muted);">끄면 링크 카드 없이 깔끔하게 나가요 (Threads 붙여넣기 시 ✕ 안내)</div>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="edLinkPreview" onchange="saveLinkPref()" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="opt-row">
+                  <div>
+                    <div style="font-size:13px;font-weight:700;">미리보기 방지용 링크 분리 모드</div>
+                    <div style="font-size:11px;color:var(--muted);">켜면 붙여넣기 시 자동 카드가 안 뜨도록 URL 포맷을 보조해요</div>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="edPreventAutoPreview" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="opt-row">
+                  <div>
+                    <div style="font-size:13px;font-weight:700;">오늘 주기 이모지(✨) 넣기</div>
+                    <div style="font-size:11px;color:var(--muted);">첫 줄 포인트 이모지 포함 여부</div>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="edUseEmoji" checked />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="opt-row">
+                  <div>
+                    <div style="font-size:13px;font-weight:700;">Gemini AI로 더 자연스럽게 다듬기</div>
+                    <div style="font-size:11px;color:var(--muted);">API 키가 있을 때 사진·페르소나를 AI가 직접 분석해 작성</div>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="edUseAI" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
               </div>
             </div>
           </div>
         </div>
         <div style="display:flex;justify-content:space-between;margin-top:8px;">
           <button class="btn btn-outline" onclick="setStep(1)">← 이전</button>
-          <button class="btn btn-primary" id="btnGenDrafts" onclick="generateDrafts()">✨ 계정별 초안 생성하기 →</button>
+          <button class="btn btn-primary" id="btnGenDrafts" onclick="generateDrafts()">✨ 페르소나별 초안 생성하기 →</button>
         </div>
       </div>
 
@@ -450,9 +551,9 @@
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
             <div>
               <h2 style="font-size:17px;font-weight:800;">3. 계정별 초안 확인 &amp; 복사</h2>
-              <p class="page-sub">각 계정의 페르소나 말투로 본문과 첫 댓글(심의문구+링크)을 나눴어요.</p>
+              <p class="page-sub" id="step3Subtitle">각 계정의 페르소나 말투로 설명을 풀어서 본문과 첫 댓글을 나눴어요.</p>
             </div>
-            <div style="display:flex;gap:8px;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn btn-outline" onclick="setStep(2)">← 주제 수정</button>
               <button class="btn btn-primary" onclick="setStep(4)">저장·예약 설정 →</button>
             </div>
@@ -533,29 +634,72 @@
       <div class="page-header">
         <div>
           <h1 class="page-title">페르소나 관리</h1>
-          <p class="page-sub">계정별 말투와 후킹 스타일을 저장하고 멀티에디터에서 바로 불러와요.</p>
+          <p class="page-sub">다른 사람 Threads 계정을 입력해 벤치마킹 페르소나를 만들거나 내 말투를 직접 등록해요.</p>
         </div>
       </div>
       <div class="grid-2" style="margin-bottom:16px;">
         <div class="card">
-          <h2 style="font-size:16px;font-weight:800;margin-bottom:12px;">새 페르소나 추가</h2>
-          <div class="field">
-            <label>페르소나 이름</label>
-            <input class="input" id="pName" placeholder="예: 육아맘 내돈내산 리뷰어" />
+          <div class="tab-bar">
+            <button class="tab-btn active" id="pTabBench" onclick="switchPersonaTab('bench')">🔗 Threads 계정 벤치마킹</button>
+            <button class="tab-btn" id="pTabCustom" onclick="switchPersonaTab('custom')">✍️ 직접 만들기</button>
           </div>
-          <div class="field">
-            <label>말투 특징 / 프롬프트 지시</label>
-            <textarea class="input" id="pPrompt" placeholder="예: 반말 사용, 첫 줄 공감 후킹, 15~20자 짧고 임팩트 있게"></textarea>
+
+          <!-- Benchmarking Mode -->
+          <div id="pModeBench">
+            <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">
+              참고할 Threads 아이디나 프로필 링크를 넣고, 그 계정의 최근 글 1~3개를 붙여넣으면 말투·어미·이모지·문장 길이를 분석해 벤치마킹 페르소나를 만들어 드려요.
+            </p>
+            <div class="field">
+              <label>참고할 Threads 계정 아이디 / 링크</label>
+              <div style="display:flex;gap:8px;">
+                <input class="input" id="bmHandle" placeholder="@oyr2222 또는 https://www.threads.net/@oyr2222" />
+                <button class="btn btn-outline btn-sm" style="white-space:nowrap;" onclick="openThreadsProfile()">프로필 열기 ↗</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>참고할 계정 글 붙여넣기 <span class="badge badge-mint">1~3개 복붙하면 정확도 UP</span></label>
+              <textarea class="input" id="bmSamples" rows="5" placeholder="예: 요즘 매일 들고 다니는데 이거 진짜 요물임 ☕&#10;가볍고 따뜻해서 외출할 때마다 찾게 되네&#10;(비워 두면 담백한 생활감성 벤치마킹 톤으로 자동 생성돼요)"></textarea>
+            </div>
+            <div class="field">
+              <label>바로 연결할 내 계정 (선택)</label>
+              <select class="input" id="bmAssignAcc">
+                <option value="">연결 안 함 (목록에만 저장)</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" style="width:100%;" id="btnCreateBm" onclick="createBenchmarkPersona()">🎭 분석해서 벤치마킹 페르소나 만들기</button>
           </div>
-          <div class="field">
-            <label>예시 오프닝 훅 (줄바꿈으로 여러 개)</label>
-            <textarea class="input" id="pHooks" placeholder="이거 진짜 안 사면 손해임👇&#10;육아하면서 이거 몰랐으면 어쩔 뻔했냐고ㅋㅋ"></textarea>
+
+          <!-- Custom Mode -->
+          <div id="pModeCustom" style="display:none;">
+            <div class="field">
+              <label>페르소나 이름</label>
+              <input class="input" id="pName" placeholder="예: 육아맘 내돈내산 리뷰어" />
+            </div>
+            <div class="field">
+              <label>기본 말투 스타일</label>
+              <select class="input" id="pStyleType">
+                <option value="oyr_minimal">담백한 감성 반말 (~임 / ~네 / ~더라)</option>
+                <option value="copywriter">정보·혜택 카피라이터 (~함 / ~각임 / 체크리스트)</option>
+                <option value="humor_couple">현실 부부·육아 유머 (ㅋㅋㅋ / ~냐고 / 공감형)</option>
+                <option value="mom_honest">육아맘 찐후기 (~더라 / 정착함 / 현실 팁)</option>
+                <option value="hype_reviewer">텐션 높은 꿀템 리뷰어 (~해요 / ~잖아요! 존댓말)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>말투 특징 / 프롬프트 지시</label>
+              <textarea class="input" id="pPrompt" placeholder="예: 반말 사용, 첫 줄 공감 후킹, 제품 포인트를 실제 사용 경험처럼 풀어서 설명"></textarea>
+            </div>
+            <div class="field">
+              <label>예시 오프닝 훅 (줄바꿈으로 여러 개)</label>
+              <textarea class="input" id="pHooks" placeholder="이거 진짜 안 사면 손해임👇&#10;육아하면서 이거 몰랐으면 어쩔 뻔했냐고ㅋㅋ"></textarea>
+            </div>
+            <button class="btn btn-primary" style="width:100%;" onclick="addPersona()">페르소나 저장</button>
           </div>
-          <button class="btn btn-primary" onclick="addPersona()">페르소나 저장</button>
         </div>
+
         <div class="card">
           <h2 style="font-size:16px;font-weight:800;margin-bottom:12px;">등록된 페르소나</h2>
-          <div id="personasList" style="display:flex;flex-direction:column;gap:10px;max-height:420px;overflow:auto;"></div>
+          <div id="personasList" style="display:flex;flex-direction:column;gap:10px;max-height:480px;overflow:auto;"></div>
         </div>
       </div>
     </section>
@@ -686,7 +830,7 @@
       <div class="grid-2">
         <div class="card">
           <h2 style="font-size:16px;font-weight:800;margin-bottom:10px;">Gemini API 키 (선택)</h2>
-          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">키를 입력하면 멀티에디터에서 실제 Gemini AI가 페르소나에 맞춰 글을 써 줍니다. 없어도 내장 템플릿 생성기로 바로 쓸 수 있어요.</p>
+          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">키를 입력하면 멀티에디터·페르소나 벤치마킹에서 실제 Gemini AI가 사진까지 보고 글을 써 줍니다. 없어도 내장 말투 엔진으로 바로 쓸 수 있어요.</p>
           <div class="field">
             <label>Gemini API Key</label>
             <input type="password" class="input" id="setGeminiKey" placeholder="AIza..." />
@@ -712,9 +856,9 @@
 <nav class="mobile-tabs">
   <button class="active" data-page="home" onclick="go('home')">🏠<span>홈</span></button>
   <button data-page="editor" onclick="go('editor')">✨<span>에디터</span></button>
+  <button data-page="personas" onclick="go('personas')">🎭<span>페르소나</span></button>
   <button data-page="posts" onclick="go('posts')">📦<span>보관함</span></button>
   <button data-page="pricecard" onclick="go('pricecard')">📊<span>카드</span></button>
-  <button data-page="comments" onclick="go('comments')">💬<span>댓글</span></button>
 </nav>
 
 <div class="toast" id="toast"></div>
@@ -724,45 +868,70 @@ const STORAGE_KEY = 'torireaths_v1';
 
 const DISCLAIMERS = {
   coupang: '이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.',
-  toss: '이 포스팅은 토스 쇼핑 어필리에이트 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.',
-  ohouse: '이 포스팅은 오늘의집 큐레이터 활동의 일환으로, 일정액의 수수료를 제공받을 수 있습니다.',
-  gmarket: '이 포스팅은 G마켓 큐레이터 활동의 일환으로, 일정액의 수수료를 제공받습니다.',
+  toss: '[광고] 토스쇼핑 쉐어링크 활동으로, 링크 구매 시 수수료를 지급받습니다.',
+  ohouse: '[광고] 오늘의집 큐레이터 활동으로, 링크 구매 시 일정액의 수수료를 지급받습니다.',
+  gmarket: '이 포스팅은 G마켓 큐레이터 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.',
   general: ''
 };
 
 const DEFAULT_DATA = {
   geminiKey: '',
+  linkPreview: false,
   accounts: [],
   personas: [
     {
       id: 'p1',
-      name: '생활감성 반말 벤치마킹 톤',
-      prompt: '친근하고 담백한 반말, 실제 써본 듯한 생활감성 톤, 과장 없이 핵심 포인트 2~3개 전달',
-      hooks: ['요즘 매일 쓰는데 이거 진짜 요물임 💎', '진작 살걸 싶었던 삶의 질 수직상승템', '이거 하나 바꿨다고 이렇게 편해질 일?']
+      styleType: 'oyr_minimal',
+      name: '담백한 생활감성 톤',
+      prompt: '친근하고 담백한 반말(~임, ~네, ~더라), 실제 써본 듯한 생활감성 톤, 과장 없이 일상 속 불편과 변화를 자연스럽게 풀어서 설명',
+      hooks: [
+        '요즘 매일 손이 가는데 이거 진짜 요물임',
+        '진작 바꿀걸 싶었던 삶의 질 상승템',
+        '별 기대 안 했는데 막상 써보니까 계속 찾게 되네'
+      ]
     },
     {
       id: 'p2',
+      styleType: 'copywriter',
       name: '생활템추천카피라이터',
-      prompt: '스레드 생활템 카피라이터, 15~20자 짧은 반말 한 줄 후킹 + 쓰기 전 불편/써보고 달라진 점 강조',
-      hooks: ['이거 진짜 안 사면 손해임 👇', '역대가 떴을 때 쟁여야 하는 이유', '오늘 가격 미쳤다 진짜 바로 비교해 봄']
+      prompt: '스레드 생활템 카피라이터, 짧은 반말 후킹 + 쓰기 전 불편과 써보고 달라진 점을 조목조목 부연 설명',
+      hooks: [
+        '아직도 불편하게 버티고 있으면 이거 한 번 봐봐 👇',
+        '역대가 떴을 때 미리 쟁여두는 이유 정리함',
+        '이 가격이면 고민할 시간에 하나 더 담는 게 이득임'
+      ]
     },
     {
       id: 'p3',
+      styleType: 'humor_couple',
       name: '현실 부부·육아 유머',
-      prompt: '친한 언니/친구한테 톡 보내듯 ㅋㅋㅋ 섞인 유쾌한 반말 톤, 공감부터 끌어내는 도입부',
-      hooks: ['아 근데 이거 나만 몰랐냐고ㅋㅋ', '육아하면서 이거 없었으면 어쩔 뻔했음ㅠ', '남편도 써보더니 하나 더 사자고 난리남ㅋㅋ']
+      prompt: '친한 언니/친구한테 톡 보내듯 ㅋㅋㅋ 섞인 유쾌한 반말 톤(~냐고, ~함ㅋㅋ), 공감되는 에피소드와 함께 포인트 부연',
+      hooks: [
+        '아 근데 이거 나만 몰랐냐고ㅋㅋ',
+        '집안일하면서 이거 없었으면 어쩔 뻔했음ㅠ',
+        '옆에서 보더니 결국 자기 것도 하나 더 시키자고 난리남ㅋㅋ'
+      ]
     },
     {
       id: 'p4',
+      styleType: 'mom_honest',
       name: '육아맘 99% 내돈내산',
-      prompt: '99% 내돈내산 톤, 아기 엄마 입장에서 가성비·안전·편의성 짚어주는 믿음직한 반말',
-      hooks: ['아기 키우는 집이면 무조건 쟁여야 하는 템', '돌고 돌아 결국 정착한 이유 정리함', '손목 평화 지켜주는 육아 숏컷템 찾았다']
+      prompt: '99% 내돈내산 톤, 아기 키우는 집 입장에서 가성비·안전·시간 절약을 짚어주며 따뜻하게 풀어서 설명',
+      hooks: [
+        '아기 키우는 집이면 결국 정착하게 되는 템',
+        '돌고 돌아 결국 이걸로 다시 돌아온 이유 정리함',
+        '손목 평화 지켜주는 육아·살림 숏컷템 찾았다'
+      ]
     },
     {
       id: 'p5',
+      styleType: 'hype_reviewer',
       name: '호들갑 꿀템 찐리뷰어',
-      prompt: '다이소/코스트코/핫딜 스타일의 텐션 높은 존댓말 리뷰어 톤',
-      hooks: ['이건 진짜 보이자마자 바로 담으셔야 해요!', '써보자마자 재구매 각 나온 찐꿀템 공유해요']
+      prompt: '다이소/코스트코/핫딜 스타일의 텐션 높은 존댓말 리뷰어 톤(~해요, ~잖아요!), 체감 포인트를 풍성하게 전달',
+      hooks: [
+        '이건 진짜 보이자마자 바로 담으셔야 해요!',
+        '써보자마자 재구매 각 나온 찐꿀템 공유해요'
+      ]
     }
   ],
   templates: [
@@ -773,7 +942,7 @@ const DEFAULT_DATA = {
   posts: [],
   trends: [
     { cat: '육아 · 생활필수', badge: '인기', items: ['아기 물티슈 대용량', '겨울 실내건조 세제', '스테인리스 밀폐용기', '기저귀 핫딜 비교'] },
-    { cat: '겨울 · 연말 시즌', badge: '시즌', items: ['크리스마스 트리 냄비받침', '손가락 뚫린 발열장갑', '벽난로 미스트 가습기', '수족냉증 압박양말'] },
+    { cat: '겨울 · 연말 시즌', badge: '시즌', items: ['크리스마스 트리 1.8m', '손가락 뚫린 발열장갑', '벽난로 미스트 가습기', '자카드 포인트 발매트'] },
     { cat: '식품 · 간식 특가', badge: '특가', items: ['소금없는 순한김 32봉', '제주 노지 감귤 5kg', '고단백 프로틴 음료', '임성근 특갈비탕'] },
     { cat: '일상 밑밥글 소재', badge: '소통', items: ['주말에 시간 순삭하는 루틴', '오늘 저녁 메뉴 추천 좀', '겨울 난방비 아끼는 팁', '요즘 푹 빠진 소확행'] }
   ]
@@ -782,6 +951,7 @@ const DEFAULT_DATA = {
 let state = loadData();
 let currentStep = 1;
 let currentDrafts = [];
+let editorMedia = []; // [{ id, type: 'image'|'video', name, dataUrl }]
 let postFilter = 'all';
 
 function loadData() {
@@ -789,7 +959,16 @@ function loadData() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return structuredClone(DEFAULT_DATA);
     const parsed = JSON.parse(raw);
-    return { ...structuredClone(DEFAULT_DATA), ...parsed };
+    const merged = { ...structuredClone(DEFAULT_DATA), ...parsed };
+    // 기존 저장 데이터에 styleType이 없는 기본 페르소나 보정
+    merged.personas = (merged.personas || []).map(p => {
+      if (!p.styleType) {
+        const def = DEFAULT_DATA.personas.find(d => d.id === p.id);
+        return { ...p, styleType: def ? def.styleType : inferStyleType(p.prompt || p.name) };
+      }
+      return p;
+    });
+    return merged;
   } catch { return structuredClone(DEFAULT_DATA); }
 }
 function saveData() {
@@ -858,7 +1037,7 @@ function refreshStats() {
     rec.innerHTML = state.posts.slice(0, 4).map(p => `
       <div style="padding:10px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;">
         <div style="min-width:0;">
-          <div style="font-size:12px;font-weight:700;color:#059669;">${p.handle} · ${statusLabel(p.status)}</div>
+          <div style="font-size:12px;font-weight:700;color:#059669;">${esc(p.handle)} · ${statusLabel(p.status)}</div>
           <div style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.body.split('\n')[0])}</div>
         </div>
         <button class="btn btn-outline btn-sm" onclick="copyPost('${p.id}', 'both')">복사</button>
@@ -871,6 +1050,57 @@ function statusLabel(s) {
 }
 function esc(str) {
   return (str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+/* MEDIA UPLOAD */
+function handleMediaUpload(e) {
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+  files.forEach(file => {
+    if (file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 1080;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            const ratio = Math.min(maxDim / w, maxDim / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = c.toDataURL('image/jpeg', 0.84);
+          editorMedia.push({ id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2,5), type: 'image', name: file.name, dataUrl });
+          renderMediaGrid();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    } else if (file.type.startsWith('video/')) {
+      const url = URL.createObjectURL(file);
+      editorMedia.push({ id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2,5), type: 'video', name: file.name, dataUrl: url });
+      renderMediaGrid();
+    }
+  });
+  e.target.value = '';
+}
+function removeMedia(id) {
+  editorMedia = editorMedia.filter(m => m.id !== id);
+  renderMediaGrid();
+}
+function renderMediaGrid() {
+  const wrap = document.getElementById('edMediaGrid');
+  if (!wrap) return;
+  wrap.innerHTML = editorMedia.map((m, i) => `
+    <div class="media-thumb">
+      ${m.type === 'image' ? `<img src="${m.dataUrl}" alt="" />` : `<video src="${m.dataUrl}" muted></video>`}
+      <span class="media-idx">${i + 1}</span>
+      <button class="media-del" onclick="removeMedia('${m.id}')" title="삭제">×</button>
+    </div>
+  `).join('');
 }
 
 /* EDITOR */
@@ -894,6 +1124,13 @@ function renderEditorInit() {
 
   const tplSel = document.getElementById('edCommentTpl');
   tplSel.innerHTML = state.templates.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
+  document.getElementById('edLinkPreview').checked = !!state.linkPreview;
+  renderMediaGrid();
+}
+
+function saveLinkPref() {
+  state.linkPreview = document.getElementById('edLinkPreview').checked;
+  saveData();
 }
 
 function toggleEditorAcc(id) {
@@ -920,16 +1157,138 @@ function setStep(n) {
   }
 }
 
-function fillTemplateVars(tplBody, { title, price, origPrice, link, platform }) {
+function formatAffiliateUrl(rawLink, preventAutoPreview) {
+  const link = (rawLink || '').trim();
+  if (!link) return '(링크 입력 필요)';
+  if (preventAutoPreview) {
+    return link.replace(/^https?:\/\//i, '');
+  }
+  return link;
+}
+
+function fillTemplateVars(tplBody, { title, price, origPrice, link, platform, preventAutoPreview }) {
   const disclaimer = DISCLAIMERS[platform] || '';
   const benefit = origPrice && price ? `${origPrice} → ${price}` : (price || '특가 진행 중');
+  const finalLink = formatAffiliateUrl(link, preventAutoPreview);
   return tplBody
     .replaceAll('[제품명]', title || '추천 아이템')
     .replaceAll('[가격]', price || '특가')
     .replaceAll('[혜택]', benefit)
-    .replaceAll('[제휴링크]', link || '(링크 입력 필요)')
+    .replaceAll('[제휴링크]', finalLink)
     .replaceAll('[심의문구]', disclaimer)
     .trim();
+}
+
+/* PERSONA-DRIVEN TEXT EXPANSION ENGINE */
+function inferStyleType(text) {
+  const t = (text || '').toLowerCase();
+  if (t.includes('존댓말') || t.includes('해요') || t.includes('잖아요') || t.includes('호들갑')) return 'hype_reviewer';
+  if (t.includes('ㅋㅋ') || t.includes('남편') || t.includes('유머') || t.includes('냐고')) return 'humor_couple';
+  if (t.includes('육아') || t.includes('아기') || t.includes('내돈내산')) return 'mom_honest';
+  if (t.includes('카피') || t.includes('불편') || t.includes('체크')) return 'copywriter';
+  return 'oyr_minimal';
+}
+
+function splitPoints(pointText) {
+  if (!pointText) return [];
+  return pointText
+    .split(/[\n,·/]+/)
+    .map(s => s.trim())
+    .filter(Boolean);
+}
+
+function expandPointNatural(pt, style, idx) {
+  const clean = pt.replace(/[.!?]+$/, '').trim();
+  if (!clean) return '';
+  if (style === 'hype_reviewer') {
+    const tails = [
+      `${clean} 부분이 진짜 만족스러웠어요.`,
+      `특히 ${clean} 덕분에 훨씬 편하게 쓰고 있답니다!`,
+      `${clean} 하나만 봐도 왜 인기 있는지 바로 알겠더라고요.`
+    ];
+    return tails[idx % tails.length];
+  }
+  if (style === 'humor_couple') {
+    const tails = [
+      `${clean} 이거 때문에 괜히 손이 계속 감ㅋㅋ`,
+      `솔직히 ${clean} 이 부분이 제일 신의 한 수임`,
+      `막상 써보니 ${clean} 체감이 확 돼서 웃음 나옴ㅋㅋ`
+    ];
+    return tails[idx % tails.length];
+  }
+  if (style === 'mom_honest') {
+    const tails = [
+      `${clean} 덕분에 집에서 신경 쓸 일이 하나 줄어들더라`,
+      `실제로 써보면 ${clean} 이 차이가 은근히 크게 느껴짐`,
+      `결국 손이 자주 가는 건 ${clean}처럼 기본기가 탄탄한 거였음`
+    ];
+    return tails[idx % tails.length];
+  }
+  if (style === 'copywriter') {
+    const tails = [
+      `✔️ ${clean} — 쓰기 전 번거로움을 한 번에 덜어줌`,
+      `✔️ ${clean} — 직접 써보면 바로 체감되는 핵심 포인트`,
+      `✔️ ${clean} — 비슷한 가격대 중에선 확실히 눈에 띔`
+    ];
+    return tails[idx % tails.length];
+  }
+  // oyr_minimal
+  const tails = [
+    `${clean} 쪽이 깔끔하게 떨어져서 볼 때마다 기분 좋더라`,
+    `과하지 않으면서도 ${clean} 부분이 딱 실속 있게 챙겨져 있음`,
+    `직접 며칠 써보니까 ${clean} 덕분에 번거로움이 확 줄었네`
+  ];
+  return tails[idx % tails.length];
+}
+
+function buildLocalDraft(persona, title, point, origPrice, salePrice, useEmoji, variationIdx) {
+  const style = persona.styleType || inferStyleType(persona.prompt || persona.name);
+  const hooks = (persona.hooks && persona.hooks.length) ? persona.hooks : ['요즘 다들 이거 찾더라'];
+  const hook = hooks[variationIdx % hooks.length];
+  const prefix = useEmoji ? '✨ ' : '';
+  const pts = splitPoints(point);
+
+  const hasPrice = !!(origPrice || salePrice);
+  let priceBlock = '';
+  if (hasPrice) {
+    if (style === 'hype_reviewer') {
+      priceBlock = `\n\n${origPrice ? `원래 ${origPrice}인데 ` : ''}지금 ${salePrice || '특가'}로 풀렸을 때 놓치지 마세요!`;
+    } else if (style === 'copywriter') {
+      priceBlock = `\n\n${origPrice ? `정가 ${origPrice} → ` : ''}지금 ${salePrice || '특가'} 혜택 중이라 가성비 딱임.`;
+    } else if (style === 'humor_couple') {
+      priceBlock = `\n\n${origPrice ? `${origPrice} 하던 게 ` : ''}지금 ${salePrice || '특가'} 떴길래 나도 하나 더 담음ㅋㅋ`;
+    } else {
+      priceBlock = `\n\n${origPrice ? `원래 ${origPrice} 정도인데 ` : ''}지금 ${salePrice || '특가'}라 타이밍 괜찮네.`;
+    }
+  }
+
+  let bodyCore = '';
+  if (style === 'oyr_minimal') {
+    const p1 = pts[0] ? expandPointNatural(pts[0], style, variationIdx) : `막상 들여놓으니까 생활 동선이 훨씬 정돈되는 느낌임.`;
+    const p2 = pts[1] ? `\n${expandPointNatural(pts[1], style, variationIdx + 1)}` : `\n군더더기 없이 딱 필요한 기능만 담겨 있어서 매일 손이 가네.`;
+    const extra = pts.slice(2).map((x, k) => `\n${expandPointNatural(x, style, k + 2)}`).join('');
+    bodyCore = `${prefix}${hook}\n\n${title} 고민하다 결국 들였는데,\n${p1}${p2}${extra}${priceBlock}\n\n비슷한 거 찾고 있었으면 한 번 비교해 봐도 좋을 듯.`;
+  } else if (style === 'copywriter') {
+    const lines = pts.length
+      ? pts.map((x, k) => expandPointNatural(x, style, k + variationIdx)).join('\n')
+      : `✔️ 매일 쓰는데도 불편함 없이 손이 잘 감\n✔️ 가격 대비 마감이나 활용도가 탄탄함`;
+    bodyCore = `${prefix}${hook}\n\n[${title}] 요즘 많이 찾는 이유가 딱 있음.\n\n${lines}${priceBlock}\n\n품절되기 전에 필요한 옵션 남아 있나 체크해 봐 👇`;
+  } else if (style === 'humor_couple') {
+    const p1 = pts[0] ? expandPointNatural(pts[0], style, variationIdx) : `처음엔 별 기대 안 했는데 써보고 바로 태세전환함ㅋㅋ`;
+    const p2 = pts[1] ? `\n게다가 ${expandPointNatural(pts[1], style, variationIdx + 1)}` : `\n진작 살걸 왜 고민했나 싶을 정도임ㅠ`;
+    bodyCore = `${prefix}${hook}\n\n${title} 이거 진짜 물건이네.\n${p1}${p2}${priceBlock}\n\n주변에서도 어디 거냐고 자꾸 물어봐서 정리해 봄ㅋㅋ`;
+  } else if (style === 'mom_honest') {
+    const p1 = pts[0] ? expandPointNatural(pts[0], style, variationIdx) : `애 키우면서 제일 중요한 게 손 편하고 관리 쉬운 거잖아.`;
+    const p2 = pts[1] ? `\n${expandPointNatural(pts[1], style, variationIdx + 1)}` : `\n며칠 써보니까 왜 다들 추천하는지 알겠더라.`;
+    bodyCore = `${prefix}${hook}\n\n${title} 직접 써보고 남기는 솔직 메모.\n${p1}${p2}${priceBlock}\n\n집안일 조금이라도 줄이고 싶으면 참고해 봐!`;
+  } else {
+    // hype_reviewer
+    const p1 = pts[0] ? expandPointNatural(pts[0], style, variationIdx) : `퀄리티가 기대 이상이라 정말 잘 샀다 싶어요.`;
+    const p2 = pts[1] ? `\n${expandPointNatural(pts[1], style, variationIdx + 1)}` : `\n선물용이나 집들이템으로도 반응 진짜 좋을 것 같아요!`;
+    bodyCore = `${prefix}${hook}\n\n요즘 핫한 ${title}, 저도 드디어 써봤어요.\n${p1}${p2}${priceBlock}\n\n관심 있으셨던 분들은 지금 조건 꼭 확인해 보세요!`;
+  }
+
+  return bodyCore.trim();
 }
 
 async function generateDrafts() {
@@ -944,10 +1303,12 @@ async function generateDrafts() {
   const tpl = state.templates.find(t => t.id === tplId) || state.templates[0];
   const useEmoji = document.getElementById('edUseEmoji').checked;
   const useAI = document.getElementById('edUseAI').checked && state.geminiKey;
+  const linkPreview = document.getElementById('edLinkPreview').checked;
+  const preventAutoPreview = document.getElementById('edPreventAutoPreview').checked;
 
   const selectedAccs = state.accounts.filter(a => a.selected);
   const btn = document.getElementById('btnGenDrafts');
-  btn.textContent = '초안 만드는 중...';
+  btn.textContent = '페르소나에 맞춰 쓰는 중...';
   btn.disabled = true;
 
   currentDrafts = [];
@@ -957,47 +1318,90 @@ async function generateDrafts() {
     let body = '';
     if (useAI) {
       try {
-        body = await callGemini(persona, title, point, origPrice, salePrice, useEmoji);
+        body = await callGemini(persona, title, point, origPrice, salePrice, useEmoji, editorMedia);
       } catch (e) {
         body = buildLocalDraft(persona, title, point, origPrice, salePrice, useEmoji, i);
       }
     } else {
       body = buildLocalDraft(persona, title, point, origPrice, salePrice, useEmoji, i);
     }
-    const comment = platform === 'general' ? '' : fillTemplateVars(tpl.body, { title, price: salePrice, origPrice, link, platform });
-    currentDrafts.push({ accId: acc.id, handle: acc.handle, personaName: persona.name, body, comment });
+    const comment = platform === 'general' ? '' : fillTemplateVars(tpl.body, {
+      title, price: salePrice, origPrice, link, platform, preventAutoPreview
+    });
+    currentDrafts.push({
+      accId: acc.id,
+      handle: acc.handle,
+      personaId: persona.id,
+      personaName: persona.name,
+      body,
+      comment,
+      linkPreview,
+      rawLink: link,
+      variationIdx: i
+    });
   }
 
-  btn.textContent = '✨ 계정별 초안 생성하기 →';
+  btn.textContent = '✨ 페르소나별 초안 생성하기 →';
   btn.disabled = false;
   renderDrafts();
   setStep(3);
 }
 
-function buildLocalDraft(persona, title, point, origPrice, salePrice, useEmoji, idx) {
-  const hook = persona.hooks[idx % persona.hooks.length] || persona.hooks[0];
-  const prefix = useEmoji ? '💎 ' : '';
-  const priceLine = (origPrice || salePrice)
-    ? `\n\n${origPrice ? `원래 ${origPrice}인데 ` : ''}지금 ${salePrice || '특가'} 떴더라`
-    : '';
-  const pointLine = point ? `\n${point}` : `\n요즘 제일 많이 찾길래 바로 정리해 봄`;
-  const closing = idx % 2 === 0
-    ? `\n\n괜찮은 가격일 때 하나 쟁여두면 두고두고 잘 쓸 듯!`
-    : `\n\n품절 풀리기 전에 한 번 구경해 봐 👇`;
-  return `${prefix}${hook}\n\n${title}${pointLine}${priceLine}${closing}`;
+async function regenerateOneDraft(idx) {
+  const d = currentDrafts[idx];
+  if (!d) return;
+  const title = document.getElementById('edTitle').value.trim();
+  const point = document.getElementById('edPoint').value.trim();
+  const origPrice = document.getElementById('edOrigPrice').value.trim();
+  const salePrice = document.getElementById('edSalePrice').value.trim();
+  const useEmoji = document.getElementById('edUseEmoji').checked;
+  const useAI = document.getElementById('edUseAI').checked && state.geminiKey;
+  const persona = state.personas.find(p => p.id === d.personaId) || state.personas[0];
+
+  d.variationIdx = (d.variationIdx || 0) + 1;
+  if (useAI) {
+    try {
+      d.body = await callGemini(persona, title, point, origPrice, salePrice, useEmoji, editorMedia);
+    } catch {
+      d.body = buildLocalDraft(persona, title, point, origPrice, salePrice, useEmoji, d.variationIdx);
+    }
+  } else {
+    d.body = buildLocalDraft(persona, title, point, origPrice, salePrice, useEmoji, d.variationIdx);
+  }
+  renderDrafts();
+  toast('새 말투 버전으로 다시 썼어요!');
 }
 
-async function callGemini(persona, title, point, origPrice, salePrice, useEmoji) {
-  const prompt = `너는 Threads(스레드) 크리에이터야. 아래 페르소나 말투로 짧은 스레드 본문만 작성해줘(링크나 대가성 문구는 본문에 넣지 마).
-페르소나: ${persona.name} (${persona.prompt})
-제품/주제: ${title}
-핵심 포인트: ${point || '실사용 만족도 높음'}
-가격: ${origPrice || ''} -> ${salePrice || ''}
-조건: ${useEmoji ? '첫 줄에 💎 이모지 포함, ' : ''}3~5줄 내외로 자연스럽고 스크롤 멈추는 후킹 포함.`;
+async function callGemini(persona, title, point, origPrice, salePrice, useEmoji, mediaList) {
+  const promptText = `너는 Threads(스레드) 크리에이터야.
+중요 규칙:
+1. 사용자가 입력한 '제품 포인트' 문구를 절대 그대로 복사해서 나열하지 마.
+2. 아래 페르소나의 말투·어미·호흡·이모지 습관에 맞춰, 실제 써본 사람처럼 구체적인 상황과 장점을 자연스럽게 부연 설명해서 재창작해.
+3. 링크나 공정위 대가성 문구는 본문에 넣지 마(첫 댓글로 따로 들어감).
+
+[페르소나]
+- 이름: ${persona.name}
+- 말투/스타일 지시: ${persona.prompt}
+- 참고 오프닝 훅: ${(persona.hooks || []).join(' / ')}
+
+[제품 정보]
+- 제품명/주제: ${title}
+- 핵심 포인트(풀어서 설명할 재료): ${point || '실사용 만족도 높음'}
+- 가격: ${origPrice || ''} -> ${salePrice || ''}
+- 조건: ${useEmoji ? '첫 줄에 ✨ 이모지 포함, ' : ''}4~6줄 내외로 스크롤 멈추는 후킹 + 공감 + 부연 설명 포함.`;
+
+  const parts = [{ text: promptText }];
+  const firstImg = (mediaList || []).find(m => m.type === 'image' && m.dataUrl.startsWith('data:'));
+  if (firstImg) {
+    const [meta, b64] = firstImg.dataUrl.split(',');
+    const mime = meta.match(/data:(.*?);/)?.[1] || 'image/jpeg';
+    parts.push({ inlineData: { mimeType: mime, data: b64 } });
+  }
+
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(state.geminiKey)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+    body: JSON.stringify({ contents: [{ parts }] })
   });
   const data = await res.json();
   return data.candidates[0].content.parts[0].text.trim();
@@ -1005,15 +1409,22 @@ async function callGemini(persona, title, point, origPrice, salePrice, useEmoji)
 
 function renderDrafts() {
   const wrap = document.getElementById('editorDraftsWrap');
+  const linkPreviewOn = document.getElementById('edLinkPreview').checked;
+  const mediaHtml = editorMedia.length ? `<div class="tp-media-strip">
+    ${editorMedia.map(m => m.type === 'image' ? `<img src="${m.dataUrl}" alt="" />` : `<video src="${m.dataUrl}" controls></video>`).join('')}
+  </div>` : '';
+
   wrap.innerHTML = currentDrafts.map((d, idx) => `
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
-        <div style="display:flex;align-items:center;gap:8px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <div class="avatar" style="width:30px;height:30px;font-size:12px;">${d.handle.replace('@','')[0].toUpperCase()}</div>
-          <strong>${d.handle}</strong>
+          <strong>${esc(d.handle)}</strong>
           <span class="badge badge-mint">${esc(d.personaName)}</span>
+          <span class="badge ${linkPreviewOn ? 'badge-blue' : ''}">미리보기 ${linkPreviewOn ? 'ON' : 'OFF'}</span>
         </div>
-        <div style="display:flex;gap:6px;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-soft btn-sm" onclick="regenerateOneDraft(${idx})">🔄 다른 버전</button>
           <button class="btn btn-outline btn-sm" onclick="copyText(currentDrafts[${idx}].body, '본문 복사됨')">본문 복사</button>
           ${d.comment ? `<button class="btn btn-outline btn-sm" onclick="copyText(currentDrafts[${idx}].comment, '첫 댓글 복사됨')">댓글 복사</button>` : ''}
         </div>
@@ -1022,11 +1433,12 @@ function renderDrafts() {
         <div>
           <div class="field">
             <label>본문 (수정 가능)</label>
-            <textarea class="input" rows="6" oninput="currentDrafts[${idx}].body=this.value;updatePreview(${idx})">${esc(d.body)}</textarea>
+            <textarea class="input" rows="7" oninput="currentDrafts[${idx}].body=this.value;updatePreview(${idx})">${esc(d.body)}</textarea>
           </div>
           ${d.comment ? `<div class="field">
             <label>첫 댓글 (제휴 링크 + 심의문구)</label>
             <textarea class="input" rows="4" oninput="currentDrafts[${idx}].comment=this.value;updatePreview(${idx})">${esc(d.comment)}</textarea>
+            ${!linkPreviewOn ? `<div style="font-size:11px;color:#059669;">💡 Threads 앱에 붙여넣을 때 링크 카드가 뜨면 오른쪽 위 <b>✕</b>를 누르거나, 위에서 '미리보기 방지용 링크 분리 모드'를 켜고 복사하세요.</div>` : ''}
           </div>` : ''}
         </div>
         <div class="threads-preview">
@@ -1036,16 +1448,18 @@ function renderDrafts() {
               ${d.comment ? '<div class="tp-line"></div>' : ''}
             </div>
             <div class="tp-body">
-              <div class="tp-handle">${d.handle} <span style="font-weight:400;color:var(--muted);font-size:12px;">미리보기</span></div>
+              <div class="tp-handle">${esc(d.handle)} <span style="font-weight:400;color:var(--muted);font-size:12px;">미리보기</span></div>
               <div id="pvBody${idx}">${esc(d.body)}</div>
+              ${mediaHtml}
               <div class="tp-actions">♡ 0 · 💬 ${d.comment ? 1 : 0} · 🔁 0</div>
             </div>
           </div>
           ${d.comment ? `<div class="tp-row" style="margin-top:8px;">
             <div class="avatar" style="width:28px;height:28px;font-size:11px;background:#374151;">${d.handle.replace('@','')[0].toUpperCase()}</div>
             <div class="tp-body">
-              <div class="tp-handle" style="font-size:13px;">${d.handle} <span class="badge">첫 댓글</span></div>
+              <div class="tp-handle" style="font-size:13px;">${esc(d.handle)} <span class="badge">첫 댓글</span></div>
               <div id="pvComment${idx}" style="font-size:13px;color:#374151;">${esc(d.comment)}</div>
+              ${linkPreviewOn && d.rawLink ? `<div class="tp-link-card">🔗 링크 미리보기 카드 표시됨<br><span style="color:#6b7280;">${esc(d.rawLink)}</span></div>` : ''}
             </div>
           </div>` : ''}
         </div>
@@ -1065,6 +1479,7 @@ function saveEditorPosts() {
   const status = document.getElementById('edSaveStatus').value;
   const time = document.getElementById('edSaveTime').value || new Date().toISOString().slice(0,16);
   const platform = document.getElementById('edPlatform').value;
+  const savedImages = editorMedia.filter(m => m.type === 'image').slice(0, 4).map(m => m.dataUrl);
   currentDrafts.forEach(d => {
     state.posts.unshift({
       id: 'post_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
@@ -1073,11 +1488,18 @@ function saveEditorPosts() {
       platform,
       body: d.body,
       comment: d.comment,
+      images: savedImages,
       status,
       time
     });
   });
-  saveData();
+  try {
+    saveData();
+  } catch (err) {
+    // 용량 초과 시 이미지 제외하고 저장
+    state.posts.slice(0, currentDrafts.length).forEach(p => { p.images = []; });
+    saveData();
+  }
   toast(`${currentDrafts.length}건이 보관함에 저장됐어요!`);
   go('posts');
 }
@@ -1105,10 +1527,11 @@ function renderPosts() {
   wrap.innerHTML = list.map(p => `
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <span style="font-weight:800;font-size:13px;">${p.handle}</span>
+        <span style="font-weight:800;font-size:13px;">${esc(p.handle)}</span>
         <span class="badge ${p.status==='published'?'badge-mint':p.status==='scheduled'?'badge-blue':'badge-warn'}">${statusLabel(p.status)}</span>
       </div>
       <div style="font-size:13px;white-space:pre-wrap;margin-bottom:10px;max-height:110px;overflow:auto;">${esc(p.body)}</div>
+      ${(p.images && p.images.length) ? `<div class="tp-media-strip" style="margin-bottom:10px;">${p.images.map(src => `<img src="${src}" style="width:64px;height:64px;" alt="" />`).join('')}</div>` : ''}
       ${p.comment ? `<div style="font-size:12px;color:var(--muted);background:#f9fafb;padding:8px;border-radius:8px;margin-bottom:10px;white-space:pre-wrap;">${esc(p.comment)}</div>` : ''}
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
         <span style="font-size:11px;color:var(--muted);">${p.time.replace('T',' ')}</span>
@@ -1208,35 +1631,134 @@ function updateAcc(id, key, val) {
   const a = state.accounts.find(x => x.id === id);
   if (a) { a[key] = val; saveData(); toast('계정 설정이 저장됐어요'); }
 }
-function addAccountPrompt() {
-  const handle = prompt('추가할 스레드 핸들을 입력하세요 (예: @my_account)');
-  if (!handle) return;
-  const hEl = document.getElementById('newAccHandle');
-  if (hEl) { hEl.value = handle; addAccountFrom('newAccHandle', 'newAccRole'); }
+
+/* PERSONAS + BENCHMARKING */
+function switchPersonaTab(mode) {
+  document.getElementById('pTabBench').classList.toggle('active', mode === 'bench');
+  document.getElementById('pTabCustom').classList.toggle('active', mode === 'custom');
+  document.getElementById('pModeBench').style.display = mode === 'bench' ? 'block' : 'none';
+  document.getElementById('pModeCustom').style.display = mode === 'custom' ? 'block' : 'none';
+}
+function parseThreadsHandle(raw) {
+  let s = (raw || '').trim();
+  const m = s.match(/threads\.(?:net|com)\/@?([a-zA-Z0-9._]+)/);
+  if (m) s = m[1];
+  s = s.replace(/^@+/, '').replace(/\s+/g, '');
+  return s ? '@' + s : '';
+}
+function openThreadsProfile() {
+  const h = parseThreadsHandle(document.getElementById('bmHandle').value);
+  if (!h) { toast('먼저 참고할 계정 아이디를 입력해 주세요'); return; }
+  window.open('https://www.threads.net/' + h, '_blank');
+}
+function analyzeSamplesLocally(handle, samplesText) {
+  const txt = (samplesText || '').trim();
+  const lines = txt.split('\n').map(s => s.trim()).filter(Boolean);
+  let styleType = 'oyr_minimal';
+  let toneDesc = '담백하고 친근한 반말(~임, ~네, ~더라)';
+  if (/[가-힣]+(해요|예요|아요|어요|잖아요|세요)/.test(txt)) {
+    styleType = 'hype_reviewer';
+    toneDesc = '친절하고 텐션 있는 존댓말(~해요, ~잖아요)';
+  } else if (/ㅋㅋ|ㅎㅎ|ㅠ|냐고/.test(txt)) {
+    styleType = 'humor_couple';
+    toneDesc = 'ㅋㅋㅋ 섞인 유쾌한 공감형 반말(~냐고, ~함ㅋㅋ)';
+  } else if (/✔️|✅|👉|정리|비교|추천/.test(txt)) {
+    styleType = 'copywriter';
+    toneDesc = '핵심 포인트를 짚어주는 생활템 카피라이터 반말';
+  }
+  const hasEmoji = /[\u{1F300}-\u{1FAFF}]/u.test(txt);
+  const avgLen = lines.length ? Math.round(txt.length / lines.length) : 24;
+  const hooks = lines.slice(0, 3).length ? lines.slice(0, 3) : [
+    '요즘 매일 손이 가는데 이거 진짜 요물임',
+    '막상 써보니까 생각보다 훨씬 편하더라'
+  ];
+  const prompt = `${handle} 벤치마킹 스타일: ${toneDesc}. 문장 평균 약 ${avgLen}자 호흡${hasEmoji ? ', 포인트 이모지 활용' : ', 이모지 절제'}. 제품 포인트를 실제 경험처럼 풀어서 설명.`;
+  return { styleType, prompt, hooks };
 }
 
-/* PERSONAS */
+async function createBenchmarkPersona() {
+  const handle = parseThreadsHandle(document.getElementById('bmHandle').value);
+  if (!handle) { toast('참고할 Threads 아이디나 링크를 입력해 주세요'); return; }
+  const samples = document.getElementById('bmSamples').value.trim();
+  const assignAccId = document.getElementById('bmAssignAcc').value;
+
+  const btn = document.getElementById('btnCreateBm');
+  btn.textContent = '말투 분석 중...';
+  btn.disabled = true;
+
+  let analyzed = analyzeSamplesLocally(handle, samples);
+  if (state.geminiKey && samples) {
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(state.geminiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: `아래 Threads 계정(${handle})의 게시글 샘플을 분석해서 JSON으로만 답해줘.\n샘플:\n${samples}\n\n형식: {"styleType":"oyr_minimal|copywriter|humor_couple|mom_honest|hype_reviewer 중 택1","prompt":"문장 길이, 어미, 이모지, 전개 방식을 요약한 글쓰기 지침 1~2문장","hooks":["대표 오프닝 문장 1","대표 오프닝 문장 2"]}` }] }]
+        })
+      });
+      const data = await res.json();
+      const rawJson = data.candidates[0].content.parts[0].text.replace(/```json|```/g, '').trim();
+      const parsed = JSON.parse(rawJson);
+      if (parsed.prompt) analyzed = parsed;
+    } catch {}
+  }
+
+  const newPersona = {
+    id: 'p_bm_' + Date.now(),
+    styleType: analyzed.styleType || 'oyr_minimal',
+    refHandle: handle,
+    name: `${handle} 벤치마킹 페르소나`,
+    prompt: analyzed.prompt,
+    hooks: analyzed.hooks && analyzed.hooks.length ? analyzed.hooks : ['요즘 매일 쓰는데 이거 진짜 요물임']
+  };
+  state.personas.unshift(newPersona);
+
+  if (assignAccId) {
+    const acc = state.accounts.find(a => a.id === assignAccId);
+    if (acc) acc.personaId = newPersona.id;
+  }
+
+  document.getElementById('bmHandle').value = '';
+  document.getElementById('bmSamples').value = '';
+  btn.textContent = '🎭 분석해서 벤치마킹 페르소나 만들기';
+  btn.disabled = false;
+  saveData();
+  renderPersonas();
+  toast(`${handle} 벤치마킹 페르소나가 만들어졌어요!`);
+}
+
 function renderPersonas() {
+  const assignSel = document.getElementById('bmAssignAcc');
+  if (assignSel) {
+    assignSel.innerHTML = `<option value="">연결 안 함 (목록에만 저장)</option>` +
+      state.accounts.map(a => `<option value="${a.id}">${esc(a.handle)}에 바로 연결</option>`).join('');
+  }
   const wrap = document.getElementById('personasList');
   wrap.innerHTML = state.personas.map(p => `
     <div style="border:1px solid var(--border);border-radius:12px;padding:12px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-        <strong style="font-size:14px;">${esc(p.name)}</strong>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:6px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <strong style="font-size:14px;">${esc(p.name)}</strong>
+          ${p.refHandle ? `<span class="badge badge-purple">${esc(p.refHandle)} 참고</span>` : ''}
+        </div>
         ${state.personas.length > 1 ? `<button class="btn btn-danger btn-sm" onclick="delPersona('${p.id}')">삭제</button>` : ''}
       </div>
-      <div style="font-size:12px;color:var(--muted);">${esc(p.prompt)}</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">${esc(p.prompt)}</div>
+      ${p.hooks && p.hooks[0] ? `<div style="font-size:11px;color:#047857;background:var(--mint-soft);padding:6px 8px;border-radius:8px;">“${esc(p.hooks[0])}”</div>` : ''}
     </div>
   `).join('');
 }
 function addPersona() {
   const name = document.getElementById('pName').value.trim();
+  const styleType = document.getElementById('pStyleType').value;
   const promptTxt = document.getElementById('pPrompt').value.trim();
   const hooks = document.getElementById('pHooks').value.split('\n').map(s => s.trim()).filter(Boolean);
   if (!name) { toast('페르소나 이름을 입력하세요'); return; }
   state.personas.push({
     id: 'p_' + Date.now(),
+    styleType,
     name,
-    prompt: promptTxt || '자연스러운 반말 추천 톤',
+    prompt: promptTxt || '자연스러운 추천 톤으로 제품 포인트를 풀어서 설명',
     hooks: hooks.length ? hooks : ['요즘 다들 이거 찾더라 👇']
   });
   document.getElementById('pName').value = '';
@@ -1261,7 +1783,7 @@ function insertVar(token) {
 function updateTplPreview() {
   const body = document.getElementById('tplBody').value;
   document.getElementById('tplPreviewText').textContent = body
-    ? fillTemplateVars(body, { title: '샘플 상품명', price: '19,900원', origPrice: '31,400원', link: 'https://example.com/affiliate', platform: 'coupang' })
+    ? fillTemplateVars(body, { title: '샘플 상품명', price: '19,900원', origPrice: '31,400원', link: 'https://example.com/affiliate', platform: 'coupang', preventAutoPreview: false })
     : '왼쪽에 댓글 본문을 입력하면 미리보기가 표시돼요.';
 }
 function saveTemplate() {
@@ -1342,10 +1864,8 @@ function drawPriceCard() {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, H);
 
-  // Main white card
   roundRect(ctx, 36, 36, W - 72, H - 72, 28, '#ffffff');
 
-  // Top badges
   roundRect(ctx, 68, 68, 178, 38, 19, '#10b981');
   ctx.fillStyle = '#ffffff'; ctx.font = 'bold 17px sans-serif';
   ctx.fillText('오늘의 역대가 핫딜', 86, 93);
@@ -1358,11 +1878,9 @@ function drawPriceCard() {
   ctx.fillStyle = '#374151'; ctx.font = 'bold 16px sans-serif';
   ctx.fillText(ship, 375, 93);
 
-  // Title
   ctx.fillStyle = '#111827'; ctx.font = 'bold 28px sans-serif';
   wrapText(ctx, title, 68, 152, W - 136, 36);
 
-  // Price highlight
   ctx.fillStyle = '#9ca3af'; ctx.font = '22px sans-serif';
   const origStr = `기존 최고 ${vals[0].toLocaleString()}원`;
   ctx.fillText(origStr, 68, 240);
@@ -1373,7 +1891,6 @@ function drawPriceCard() {
   ctx.fillStyle = '#059669'; ctx.font = '900 54px sans-serif';
   ctx.fillText(`${vals[3].toLocaleString()}원`, 68, 305);
 
-  // Chart box
   roundRect(ctx, 68, 340, W - 136, 260, 20, '#f8fafc');
   const labels = ['최고가', '3주 평균', '기존 최저', '오늘 특가'];
   const minV = Math.min(...vals) * 0.85;
@@ -1381,7 +1898,6 @@ function drawPriceCard() {
   const xs = [140, 300, 460, 620];
   const ys = vals.map(v => 535 - ((v - minV) / (maxV - minV)) * 130);
 
-  // Area
   ctx.beginPath();
   ctx.moveTo(xs[0], 555);
   xs.forEach((x, i) => ctx.lineTo(x, ys[i]));
@@ -1390,7 +1906,6 @@ function drawPriceCard() {
   ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
   ctx.fill();
 
-  // Line
   ctx.beginPath();
   xs.forEach((x, i) => i === 0 ? ctx.moveTo(x, ys[i]) : ctx.lineTo(x, ys[i]));
   ctx.strokeStyle = '#10b981'; ctx.lineWidth = 5; ctx.stroke();
@@ -1410,7 +1925,6 @@ function drawPriceCard() {
   });
   ctx.textAlign = 'left';
 
-  // Note & Watermark
   roundRect(ctx, 68, 618, W - 136, 46, 12, '#ecfdf5');
   ctx.fillStyle = '#047857'; ctx.font = 'bold 19px sans-serif';
   ctx.fillText('✓ ' + note, 86, 648);
