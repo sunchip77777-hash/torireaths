@@ -2843,10 +2843,11 @@ function renderNewsLive() {
 
 /* ---------- 스레드 인기글 ---------- */
 async function loadThreadsPopular(keyword, force) {
-  const kw = (keyword || liveState.threadsKeyword || '').trim();
+  const inputEl = document.getElementById('threadsKeyword');
+  const kw = (keyword || (inputEl ? inputEl.value : '') || liveState.threadsKeyword || '').trim();
   if (!kw) { toast('검색할 키워드를 넣어 주세요'); return; }
   liveState.threadsKeyword = kw;
-  const input = document.getElementById('threadsKeyword');
+  const input = inputEl;
   if (input && input.value.trim() !== kw) input.value = kw;
 
   const cached = liveState.threads;
