@@ -330,6 +330,14 @@
   .stat-box label { font-size: 10px; color: var(--muted); font-weight: 700; display: block; margin-bottom: 2px; }
   .ver-badge { font-size: 10px; color: #9ca3af; font-weight: 700; }
 
+  @media (max-width: 600px) {
+    .live-row, .news-row { flex-wrap: wrap; }
+    .live-actions { width: 100%; justify-content: flex-end; }
+    .live-rank { width: 20px; }
+    .bm-head { flex-direction: column; }
+    .bm-media-strip { margin-top: 8px; }
+  }
+
   @media (max-width: 900px) {
     .sidebar { display: none; }
     .mobile-bar { display: flex; padding-top: calc(12px + env(safe-area-inset-top)); }
@@ -1125,6 +1133,7 @@ let activeBenchmarkId = null;
 let manualBmMedia = [];
 let postFilter = 'all';
 let editingPersonaId = null;
+let editorSource = '';   // '' | 'topic' | 'news' | 'benchmark' — 에디터에 마지막으로 채운 출처
 const STYLE_OPTIONS = [
   { v: 'oyr_minimal', l: '담백한 감성 반말 (~임 / ~네 / ~더라)' },
   { v: 'copywriter', l: '정보·혜택 카피라이터 (~함 / 체크리스트)' },
@@ -1476,8 +1485,22 @@ function buildLocalDraft(persona, title, point, origPrice, salePrice, useEmoji, 
 
   let finalBody = bodyCore.trim();
   if (ctx && !pts.length) {
-    // 제품 포인트 없이 글감(뉴스·검색어)만 있는 경우: 후킹 → 글감 → 마무리
-    finalBody = `${prefix}${hook}\n\n${ctx}\n\n${title} 관련해서 한 번 정리해 봄. 비슷한 생각 있으면 댓글로 알려줘 👇`;
+    // 제품 포인트 없이 글감(뉴스·검색어)만 있는 경우: 주제형 오프너 → 글감 → 마무리
+    const openers = {
+      oyr_minimal: `${title} 관련 글 요즘 자주 보이더라`,
+      copywriter: `${title} 이슈 정리해 봄`,
+      humor_couple: `아 ${title} 이거 다들 난리인데ㅋㅋ`,
+      mom_honest: `${title} 소식 보고 든 생각`,
+      hype_reviewer: `${title} 관련해서 요즘 이야기 많으시죠!`
+    };
+    const closings = {
+      oyr_minimal: '나도 한번 정리해 봤음. 어떻게 생각해?',
+      copywriter: '핵심만 빠르게 체크해 둬 👇',
+      humor_couple: '어떻게 생각함?? 댓글로 알려줘ㅋㅋ',
+      mom_honest: '비슷한 경험 있으면 댓글로 알려줘',
+      hype_reviewer: '여러분 생각은 어떠세요? 댓글로 알려주세요!'
+    };
+    finalBody = `${prefix}${openers[style] || openers.oyr_minimal}\n\n${ctx}\n\n${closings[style] || closings.oyr_minimal}`;
   } else if (ctx) {
     finalBody = `${finalBody}\n\n${ctx}`;
   }
@@ -1688,9 +1711,14 @@ function copyAllDrafts() {
   copyText(text, currentDrafts.length + '개 계정 초안을 한번에 복사했어요');
 }
 
+function localIsoMinute(d) {
+  const p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
 function saveEditorPosts() {
   const status = document.getElementById('edSaveStatus').value;
-  const time = document.getElementById('edSaveTime').value || new Date().toISOString().slice(0,16);
+  const time = document.getElementById('edSaveTime').value || localIsoMinute(new Date());
   const platform = document.getElementById('edPlatform').value;
   const savedImages = editorMedia.filter(m => m.type === 'image').slice(0, 4).map(m => m.dataUrl);
   currentDrafts.forEach(d => {
@@ -1733,7 +1761,7 @@ function renderPosts() {
     const handles = Array.from(new Set(state.posts.map(p => p.handle))).sort();
     accSel.innerHTML = `<option value="">계정 전체</option>` + handles.map(h => `<option value="${esc(h)}" ${h === accVal ? 'selected' : ''}>${esc(h)}</option>`).join('');
   }
-  const nowIso = new Date().toISOString();
+  const nowIso = localIsoMinute(new Date());
   const todayStr = nowIso.slice(0, 10);
   const scheduled = state.posts.filter(p => p.status === 'scheduled');
   const todayPosts = scheduled.filter(p => (p.time || '').slice(0, 10) === todayStr);
@@ -1983,7 +2011,7 @@ function renderPersonas() {
   wrap.innerHTML = state.personas.map(p => {
     if (editingPersonaId === p.id) {
       return `<div style="border:2px solid var(--mint);border-radius:12px;padding:12px;background:#f8fffe;">
-        <div class="field" style="margin-bottom:8px;"><label>페이소나 이름</label><input class="input" id="edPName" value="${esc(p.name)}" /></div>
+        <div class="field" style="margin-bottom:8px;"><label>페르소나 이름</label><input class="input" id="edPName" value="${esc(p.name)}" /></div>
         <div class="field" style="margin-bottom:8px;"><label>말투 스타일</label><select class="input" id="edPStyle">${STYLE_OPTIONS.map(o => `<option value="${o.v}" ${o.v === p.styleType ? 'selected' : ''}>${esc(o.l)}</option>`).join('')}</select></div>
         <div class="field" style="margin-bottom:8px;"><label>말투 지시문</label><textarea class="input" id="edPPrompt" rows="3">${esc(p.prompt)}</textarea></div>
         <div class="field" style="margin-bottom:8px;"><label>오프닝 훅 (줄바꿈으로 여러 개 · 돌아가며 사용)</label><textarea class="input" id="edPHooks" rows="3">${esc((p.hooks || []).join('\n'))}</textarea></div>
@@ -2019,7 +2047,7 @@ function savePersonaEdit(id) {
   p.hooks = document.getElementById('edPHooks').value.split('\n').map(s => s.trim()).filter(Boolean);
   editingPersonaId = null;
   saveData(); renderPersonas();
-  toast('페이소나를 저장했어요');
+  toast('페르소나를 저장했어요');
 }
 function addPersona() {
   const name = document.getElementById('pName').value.trim();
@@ -2271,10 +2299,13 @@ function htmlUnescape(str) {
   return String(str == null ? '' : str)
     .replace(/\\u0026/g, '&')
     .replace(/\\\//g, '/')
+    .replace(/&#(\d+);/g, function (m, d) { return String.fromCharCode(parseInt(d, 10)); })
+    .replace(/&#x([0-9a-fA-F]+);/g, function (m, h) { return String.fromCharCode(parseInt(h, 16)); })
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
     .replace(/&#0?39;/g, "'")
     .replace(/&#x27;/gi, "'")
     .replace(/&nbsp;/g, ' ');
@@ -2749,7 +2780,7 @@ function renderTrendsLive() {
 function useTrendKeywordByIndex(i) {
   const k = (liveState.trends || [])[i];
   if (!k) return;
-  useTopicInEditor(k.keyword, k.newsTitle ? ('오늘 뜬 이슈: ' + k.newsTitle) : '');
+  useTopicInEditor(k.keyword, k.newsTitle || '');
 }
 
 function openThreadsForIndex(i) {
@@ -2986,6 +3017,7 @@ function ensureEditorReady() {
 
 function useTopicInEditor(keyword, context) {
   go('editor');
+  editorSource = 'topic';
   const t = document.getElementById('edTitle');
   const c = document.getElementById('edContext');
   if (t) t.value = keyword || '';
@@ -2999,6 +3031,7 @@ function useNewsInEditor(idx) {
   const n = (liveState.news[liveState.newsSection] || [])[idx];
   if (!n) return;
   go('editor');
+  editorSource = 'news';
   const t = document.getElementById('edTitle');
   const c = document.getElementById('edContext');
   if (t) t.value = (n.title || '').replace(/\[[^\]]*\]/g, '').trim().slice(0, 40);
@@ -3290,11 +3323,17 @@ function useBenchmarkInEditor(id) {
   }
   const titleEl = document.getElementById('edTitle');
   const pointEl = document.getElementById('edPoint');
-  if (!titleEl.value.trim()) {
+  const ctxEl = document.getElementById('edContext');
+  const replaceOld = !titleEl.value.trim() || editorSource === 'topic' || editorSource === 'news';
+  if (replaceOld) {
     const firstLine = (bm.text || '').split('\n')[0].slice(0, 36);
     titleEl.value = firstLine || '벤치마킹 상품';
+    pointEl.value = bm.text;
+    if (ctxEl && (editorSource === 'topic' || editorSource === 'news')) ctxEl.value = '';
+  } else {
+    if (!pointEl.value.trim()) pointEl.value = bm.text;
   }
-  if (!pointEl.value.trim()) pointEl.value = bm.text;
+  editorSource = 'benchmark';
   renderMediaGrid();
   toast('원글과 사진·영상을 에디터로 불러왔어요!');
 }
