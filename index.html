@@ -1738,8 +1738,9 @@ async function autofillFromLink() {
     if (priceM) {
       document.getElementById('edSalePrice').value = priceM[1] + '원' + (offM ? ' (' + offM[1] + '%↓)' : '');
     }
-    if (!document.getElementById('edPoint').value.trim() && desc) {
-      document.getElementById('edPoint').value = desc.slice(0, 200);
+    const pointEl = document.getElementById('edPoint');
+    if (!pointEl.value.trim() && desc && desc.length > 20 && !/^[-\d%,.\s원↓]+$/.test(desc)) {
+      pointEl.value = desc.slice(0, 200);
     }
     toast('상품명' + (priceM ? '·가격을 채웠어요' : '을 채웠어요'));
   } catch (e) {
