@@ -301,6 +301,35 @@
   }
   .toast.show { opacity: 1; transform: translateY(0); }
 
+  /* LIVE FEEDS */
+  .live-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .live-status { font-size: 11px; color: var(--muted); margin-top: 8px; min-height: 15px; }
+  .live-empty { font-size: 13px; color: var(--muted); padding: 18px 4px; text-align: center; }
+  .live-row { display: flex; gap: 10px; align-items: flex-start; padding: 11px 2px; border-top: 1px solid var(--border); }
+  .live-row:first-child { border-top: 0; }
+  .live-rank { width: 24px; flex-shrink: 0; font-weight: 800; font-size: 14px; color: #059669; text-align: center; padding-top: 1px; }
+  .live-main { flex: 1; min-width: 0; }
+  .live-title { font-weight: 800; font-size: 14px; line-height: 1.4; word-break: break-word; }
+  .live-sub { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.45; word-break: break-word; }
+  .live-meta { font-size: 11px; color: var(--muted); margin-left: 6px; }
+  .live-actions { display: flex; gap: 6px; flex-wrap: wrap; flex-shrink: 0; }
+  .kw-chip { padding: 9px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--border); font-size: 13px; font-weight: 700; color: #374151; }
+  .kw-chip b { color: #059669; margin-right: 2px; }
+  .kw-chip:hover { border-color: var(--mint); background: var(--mint-soft); }
+  .news-row { display: flex; gap: 10px; align-items: flex-start; padding: 12px 2px; border-top: 1px solid var(--border); }
+  .news-row:first-child { border-top: 0; }
+  .news-title { font-weight: 800; font-size: 14px; line-height: 1.42; word-break: keep-all; }
+  .bm-card { padding: 16px; }
+  .bm-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 8px; }
+  .bm-who { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14px; }
+  .bm-text { white-space: pre-wrap; font-size: 13px; line-height: 1.6; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; max-height: 220px; overflow: auto; }
+  .analysis-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .stat-grid { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .stat-box { flex: 1; min-width: 76px; }
+  .stat-box input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; font-size: 12px; }
+  .stat-box label { font-size: 10px; color: var(--muted); font-weight: 700; display: block; margin-bottom: 2px; }
+  .ver-badge { font-size: 10px; color: #9ca3af; font-weight: 700; }
+
   @media (max-width: 900px) {
     .sidebar { display: none; }
     .mobile-bar { display: flex; padding-top: calc(12px + env(safe-area-inset-top)); }
@@ -338,7 +367,7 @@
 
     <div class="nav-group-label">글감 &amp; 카드</div>
     <button class="nav-btn" data-page="benchmarks" onclick="go('benchmarks')">🔖 벤치마킹 보관함</button>
-    <button class="nav-btn" data-page="trends" onclick="go('trends')">🔥 트렌드 &amp; 글감</button>
+    <button class="nav-btn" data-page="trends" onclick="go('trends')">🔥 실시간 트렌드 <span class="badge badge-mint" style="margin-left:auto;">LIVE</span></button>
     <button class="nav-btn" data-page="pricecard" onclick="go('pricecard')">📊 역대가 카드 생성기</button>
 
     <div class="nav-group-label">설정</div>
@@ -347,6 +376,7 @@
     <div class="sidebar-footer">
       <div class="status-pill" id="sidebarStatus">● 계정 0개</div>
       <div>로컬 저장 · 내 브라우저에만</div>
+      <div class="ver-badge">v5 · 라이브 피드</div>
     </div>
   </aside>
 
@@ -369,6 +399,18 @@
           <input class="input" id="onboardRole" placeholder="역할 (예: 생활템/핫딜)" style="flex:2;min-width:140px;" />
           <button class="btn btn-primary" onclick="addAccountFrom('onboardHandle','onboardRole')">+ 계정 추가</button>
         </div>
+      </div>
+
+      <div class="card" id="homeLiveCard" style="margin-bottom:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <div style="font-weight:800;font-size:15px;">🔥 지금 뜨는 검색어 <span class="badge badge-mint">실시간</span></div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-outline btn-sm" onclick="loadLiveTrends(true)">새로고침</button>
+            <button class="btn btn-soft btn-sm" onclick="go('trends')">뉴스·스레드 인기글 →</button>
+          </div>
+        </div>
+        <div id="homeTrendChips" style="display:flex;flex-wrap:wrap;gap:8px;color:var(--muted);font-size:13px;">불러오는 중…</div>
+        <div id="homeTrendStatus" style="font-size:11px;color:var(--muted);margin-top:8px;"></div>
       </div>
 
       <div class="grid-4" style="margin-bottom:18px;">
@@ -479,6 +521,10 @@
               <input class="input" id="edTitle" placeholder="예: 픽켄드 자카드 발매트 / 무선 미니 가습기" />
             </div>
             <div class="field">
+              <label>글감 · 참고 메모 <span class="badge badge-blue">선택 · 인기검색어/뉴스/벤치마킹에서 자동 입력</span></label>
+              <textarea class="input" id="edContext" rows="3" placeholder="예: 오늘 뜬 뉴스 요약, 이 주제로 내가 말하고 싶은 한 줄"></textarea>
+            </div>
+            <div class="field">
               <label>제품 포인트 · 특징 <span class="badge badge-blue">페르소나가 말투에 맞게 풀어서 설명해요</span></label>
               <textarea class="input" id="edPoint" placeholder="예: 10mm 도톰함, 미끄럼방지 논슬립, 세탁기 빨래 가능, 집들이 선물 추천"></textarea>
             </div>
@@ -574,6 +620,7 @@
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn btn-outline" onclick="setStep(2)">← 주제 수정</button>
+              <button class="btn btn-outline" onclick="copyAllDrafts()">📋 전체 계정 복사</button>
               <button class="btn btn-primary" onclick="setStep(4)">저장·예약 설정 →</button>
             </div>
           </div>
@@ -613,6 +660,12 @@
           <p class="page-sub">작성한 본문과 첫 댓글을 언제든 원클릭 복사하고 발행 상태를 관리해요.</p>
         </div>
         <button class="btn btn-primary" onclick="go('editor')">✨ 새 글 작성</button>
+      </div>
+      <div class="card" style="margin-bottom:14px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
+        <div style="font-weight:800;font-size:14px;" id="postSummary">불러오는 중…</div>
+        <div style="margin-left:auto;">
+          <select class="input" id="postAccFilter" style="max-width:190px;" onchange="renderPosts()"></select>
+        </div>
       </div>
       <div class="card" style="margin-bottom:16px;">
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
@@ -779,9 +832,10 @@
       </div>
 
       <div class="card" style="margin-bottom:16px;border:1px solid var(--mint);background:#f8fffe;">
-        <div style="font-weight:800;font-size:15px;margin-bottom:8px;">🔗 스레드 링크로 원글 &amp; 사진·영상 불러오기</div>
+        <div style="font-weight:800;font-size:15px;margin-bottom:2px;">🔗 스레드 링크로 원글 &amp; 사진·영상 불러오기</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">@계정/post 링크는 물론 <b>짧은 공유 링크(threads.com/share/…)</b>도 원글로 풀어서 불러와요.</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <input class="input" id="bmUrlInput" placeholder="https://www.threads.com/@계정/post/... 또는 threads.net/..." style="flex:3;min-width:220px;" />
+          <input class="input" id="bmUrlInput" placeholder="https://www.threads.com/share/_8KxF7qnh 또는 threads.com/@계정/post/..." style="flex:3;min-width:220px;" />
           <button class="btn btn-outline" onclick="pasteBenchmarkUrl()">📋 붙여넣기</button>
           <button class="btn btn-primary" id="btnFetchBenchmark" onclick="fetchBenchmarkFromUrl()">🔍 불러와서 저장</button>
         </div>
@@ -821,11 +875,58 @@
     <section id="page-trends" class="page">
       <div class="page-header">
         <div>
-          <h1 class="page-title">트렌드 &amp; 오늘의 글감</h1>
-          <p class="page-sub">카테고리별 추천 키워드를 누르면 스마트 멀티에디터로 바로 연결돼요.</p>
+          <h1 class="page-title">🔥 실시간 트렌드</h1>
+          <p class="page-sub">지금 뜨는 검색어 · 실시간 뉴스 · 스레드 인기글을 보고 바로 글감으로 연결해요.</p>
         </div>
       </div>
-      <div class="grid-2" id="trendsGrid"></div>
+
+      <div class="tab-bar">
+        <button class="tab-btn active" id="trendTabBtn-keywords" onclick="switchTrendTab('keywords')">🔥 인기검색어</button>
+        <button class="tab-btn" id="trendTabBtn-news" onclick="switchTrendTab('news')">📰 실시간 뉴스</button>
+        <button class="tab-btn" id="trendTabBtn-threads" onclick="switchTrendTab('threads')">💬 스레드 인기글</button>
+      </div>
+
+      <div id="trendTab-keywords">
+        <div class="card">
+          <div class="live-head">
+            <div style="font-weight:800;font-size:15px;">실시간 인기검색어 <span class="badge badge-mint">한국</span></div>
+            <button class="btn btn-outline btn-sm" onclick="loadLiveTrends(true)">🔄 새로고침</button>
+          </div>
+          <div id="trendKeywordList"><div class="live-empty">불러오는 중…</div></div>
+          <div class="live-status" id="trendStatus"></div>
+        </div>
+      </div>
+
+      <div id="trendTab-news" style="display:none;">
+        <div class="card">
+          <div class="live-head">
+            <div style="font-weight:800;font-size:15px;">실시간 뉴스</div>
+            <button class="btn btn-outline btn-sm" onclick="loadLiveNews(liveState.newsSection, true)">🔄 새로고침</button>
+          </div>
+          <div class="tab-bar" id="newsTabs" style="margin-bottom:6px;"></div>
+          <div id="newsList"><div class="live-empty">불러오는 중…</div></div>
+          <div class="live-status" id="newsStatus"></div>
+        </div>
+      </div>
+
+      <div id="trendTab-threads" style="display:none;">
+        <div class="card" style="margin-bottom:14px;">
+          <div style="font-weight:800;font-size:15px;margin-bottom:8px;">💬 스레드 인기글</div>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">키워드로 스레드 검색 상위 글을 실시간으로 불러와요. 마음에 드는 글은 보관함에 저장하거나 내 페르소나로 바로 이어 쓸 수 있어요.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input class="input" id="threadsKeyword" placeholder="예: 겨울 가습기 / 주말 요리 / 꿀팁" style="flex:3;min-width:180px;" onkeydown="if(event.key==='Enter')loadThreadsPopular()" />
+            <button class="btn btn-primary" id="btnThreadsLoad" onclick="loadThreadsPopular()">🔎 인기글 불러오기</button>
+          </div>
+          <div id="threadsQuickKeywords" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;"></div>
+          <div class="live-status" id="threadsStatus"></div>
+        </div>
+        <div id="threadsList" style="display:flex;flex-direction:column;gap:12px;"><div class="live-empty">키워드를 넣고 인기글을 불러와 보세요.</div></div>
+      </div>
+
+      <div style="margin-top:22px;">
+        <div style="font-weight:800;font-size:15px;margin-bottom:10px;">📚 기본 글감 <span style="font-size:12px;color:var(--muted);font-weight:600;">오프라인에서도 보여요</span></div>
+        <div class="grid-2" id="trendsGrid"></div>
+      </div>
     </section>
 
     <!-- 8. PRICE CARD GENERATOR -->
@@ -1023,6 +1124,18 @@ let editorMedia = []; // [{ id, type: 'image'|'video', name, dataUrl, remoteUrl 
 let activeBenchmarkId = null;
 let manualBmMedia = [];
 let postFilter = 'all';
+let editingPersonaId = null;
+const STYLE_OPTIONS = [
+  { v: 'oyr_minimal', l: '담백한 감성 반말 (~임 / ~네 / ~더라)' },
+  { v: 'copywriter', l: '정보·혜택 카피라이터 (~함 / 체크리스트)' },
+  { v: 'humor_couple', l: '현실 부부·육아 유머 (ㅋㅋㅋ / 공감형)' },
+  { v: 'mom_honest', l: '육아맘 찐후기 (~더라 / 현실 팁)' },
+  { v: 'hype_reviewer', l: '텐션 높은 꿀템 리뷰어 (존댓말)' }
+];
+function styleLabel(v) {
+  const o = STYLE_OPTIONS.find(x => x.v === v);
+  return o ? o.l.split(' (')[0] : '기본 말투';
+}
 
 function loadData() {
   try {
@@ -1071,7 +1184,7 @@ function go(page) {
   if (page === 'accounts') renderAccounts();
   if (page === 'personas') renderPersonas();
   if (page === 'comments') renderTemplates();
-  if (page === 'trends') renderTrends();
+  if (page === 'trends') renderTrendsPage();
   if (page === 'pricecard') renderPriceCardInit();
   if (page === 'settings') document.getElementById('setGeminiKey').value = state.geminiKey || '';
 }
@@ -1313,12 +1426,13 @@ function expandPointNatural(pt, style, idx) {
   return tails[idx % tails.length];
 }
 
-function buildLocalDraft(persona, title, point, origPrice, salePrice, useEmoji, variationIdx) {
+function buildLocalDraft(persona, title, point, origPrice, salePrice, useEmoji, variationIdx, context) {
   const style = persona.styleType || inferStyleType(persona.prompt || persona.name);
   const hooks = (persona.hooks && persona.hooks.length) ? persona.hooks : ['요즘 다들 이거 찾더라'];
   const hook = hooks[variationIdx % hooks.length];
   const prefix = useEmoji ? '✨ ' : '';
   const pts = splitPoints(point);
+  const ctx = (context || '').trim();
 
   const hasPrice = !!(origPrice || salePrice);
   let priceBlock = '';
@@ -1360,13 +1474,21 @@ function buildLocalDraft(persona, title, point, origPrice, salePrice, useEmoji, 
     bodyCore = `${prefix}${hook}\n\n요즘 핫한 ${title}, 저도 드디어 써봤어요.\n${p1}${p2}${priceBlock}\n\n관심 있으셨던 분들은 지금 조건 꼭 확인해 보세요!`;
   }
 
-  return bodyCore.trim();
+  let finalBody = bodyCore.trim();
+  if (ctx && !pts.length) {
+    // 제품 포인트 없이 글감(뉴스·검색어)만 있는 경우: 후킹 → 글감 → 마무리
+    finalBody = `${prefix}${hook}\n\n${ctx}\n\n${title} 관련해서 한 번 정리해 봄. 비슷한 생각 있으면 댓글로 알려줘 👇`;
+  } else if (ctx) {
+    finalBody = `${finalBody}\n\n${ctx}`;
+  }
+  return finalBody;
 }
 
 async function generateDrafts() {
   const title = document.getElementById('edTitle').value.trim();
   if (!title) { toast('제품명이나 주제를 입력해 주세요!'); return; }
   const point = document.getElementById('edPoint').value.trim();
+  const context = (document.getElementById('edContext') ? document.getElementById('edContext').value : '').trim();
   const origPrice = document.getElementById('edOrigPrice').value.trim();
   const salePrice = document.getElementById('edSalePrice').value.trim();
   const link = document.getElementById('edLink').value.trim();
@@ -1390,12 +1512,12 @@ async function generateDrafts() {
     let body = '';
     if (useAI) {
       try {
-        body = await callGemini(persona, title, point, origPrice, salePrice, useEmoji, editorMedia);
+        body = await callGemini(persona, title, point, origPrice, salePrice, useEmoji, editorMedia, context);
       } catch (e) {
-        body = buildLocalDraft(persona, title, point, origPrice, salePrice, useEmoji, i);
+        body = buildLocalDraft(persona, title, point, origPrice, salePrice, useEmoji, i, context);
       }
     } else {
-      body = buildLocalDraft(persona, title, point, origPrice, salePrice, useEmoji, i);
+      body = buildLocalDraft(persona, title, point, origPrice, salePrice, useEmoji, i, context);
     }
     const comment = platform === 'general' ? '' : fillTemplateVars(tpl.body, {
       title, price: salePrice, origPrice, link, platform, preventAutoPreview
@@ -1424,6 +1546,7 @@ async function regenerateOneDraft(idx) {
   if (!d) return;
   const title = document.getElementById('edTitle').value.trim();
   const point = document.getElementById('edPoint').value.trim();
+  const context = (document.getElementById('edContext') ? document.getElementById('edContext').value : '').trim();
   const origPrice = document.getElementById('edOrigPrice').value.trim();
   const salePrice = document.getElementById('edSalePrice').value.trim();
   const useEmoji = document.getElementById('edUseEmoji').checked;
@@ -1433,18 +1556,18 @@ async function regenerateOneDraft(idx) {
   d.variationIdx = (d.variationIdx || 0) + 1;
   if (useAI) {
     try {
-      d.body = await callGemini(persona, title, point, origPrice, salePrice, useEmoji, editorMedia);
+      d.body = await callGemini(persona, title, point, origPrice, salePrice, useEmoji, editorMedia, context);
     } catch {
-      d.body = buildLocalDraft(persona, title, point, origPrice, salePrice, useEmoji, d.variationIdx);
+      d.body = buildLocalDraft(persona, title, point, origPrice, salePrice, useEmoji, d.variationIdx, context);
     }
   } else {
-    d.body = buildLocalDraft(persona, title, point, origPrice, salePrice, useEmoji, d.variationIdx);
+    d.body = buildLocalDraft(persona, title, point, origPrice, salePrice, useEmoji, d.variationIdx, context);
   }
   renderDrafts();
   toast('새 말투 버전으로 다시 썼어요!');
 }
 
-async function callGemini(persona, title, point, origPrice, salePrice, useEmoji, mediaList) {
+async function callGemini(persona, title, point, origPrice, salePrice, useEmoji, mediaList, context) {
   const bm = activeBenchmarkId ? (state.benchmarks || []).find(b => b.id === activeBenchmarkId) : null;
   const bmSection = bm ? `\n[벤치마킹 원글 참고]\n- 원글 작성자: ${bm.authorDisplay || bm.handle}\n- 원글 내용:\n${bm.text}\n→ 위 원글의 후킹 흐름과 설득 구조를 참고하되, 문장을 그대로 베끼지 말고 아래 내 페르소나 말투와 제품 정보에 맞게 완전히 새롭게 다시 써줘.\n` : '';
   const promptText = `너는 Threads(스레드) 크리에이터야.
@@ -1461,6 +1584,7 @@ ${bmSection}
 [제품 정보]
 - 제품명/주제: ${title}
 - 핵심 포인트(풀어서 설명할 재료): ${point || '실사용 만족도 높음'}
+- 글감·참고 메모: ${context || '(없음)'}
 - 가격: ${origPrice || ''} -> ${salePrice || ''}
 - 조건: ${useEmoji ? '첫 줄에 ✨ 이모지 포함, ' : ''}4~6줄 내외로 스크롤 멈추는 후킹 + 공감 + 부연 설명 포함.`;
 
@@ -1499,6 +1623,7 @@ function renderDrafts() {
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="btn btn-soft btn-sm" onclick="regenerateOneDraft(${idx})">🔄 다른 버전</button>
+          <button class="btn btn-primary btn-sm" onclick="copyBothDraft(${idx})">📋 본문+댓글 한번에</button>
           <button class="btn btn-outline btn-sm" onclick="copyText(currentDrafts[${idx}].body, '본문 복사됨')">본문 복사</button>
           ${d.comment ? `<button class="btn btn-outline btn-sm" onclick="copyText(currentDrafts[${idx}].comment, '첫 댓글 복사됨')">댓글 복사</button>` : ''}
         </div>
@@ -1549,6 +1674,20 @@ function updatePreview(idx) {
   if (c) c.textContent = currentDrafts[idx].comment;
 }
 
+function copyBothDraft(idx) {
+  const d = currentDrafts[idx];
+  if (!d) return;
+  copyText(d.comment ? `${d.body}\n\n${d.comment}` : d.body, '본문+댓글을 한번에 복사했어요');
+}
+
+function copyAllDrafts() {
+  if (!currentDrafts.length) { toast('복사할 초안이 없어요'); return; }
+  const text = currentDrafts.map(d =>
+    `[${d.handle}]\n${d.body}` + (d.comment ? `\n\n--- 첫 댓글 ---\n${d.comment}` : '')
+  ).join('\n\n\n');
+  copyText(text, currentDrafts.length + '개 계정 초안을 한번에 복사했어요');
+}
+
 function saveEditorPosts() {
   const status = document.getElementById('edSaveStatus').value;
   const time = document.getElementById('edSaveTime').value || new Date().toISOString().slice(0,16);
@@ -1588,8 +1727,27 @@ function setPostFilter(f, btn) {
 }
 function renderPosts() {
   const q = (document.getElementById('postSearch').value || '').toLowerCase();
+  const accSel = document.getElementById('postAccFilter');
+  const accVal = accSel ? accSel.value : '';
+  if (accSel) {
+    const handles = Array.from(new Set(state.posts.map(p => p.handle))).sort();
+    accSel.innerHTML = `<option value="">계정 전체</option>` + handles.map(h => `<option value="${esc(h)}" ${h === accVal ? 'selected' : ''}>${esc(h)}</option>`).join('');
+  }
+  const nowIso = new Date().toISOString();
+  const todayStr = nowIso.slice(0, 10);
+  const scheduled = state.posts.filter(p => p.status === 'scheduled');
+  const todayPosts = scheduled.filter(p => (p.time || '').slice(0, 10) === todayStr);
+  const overdue = scheduled.filter(p => (p.time || '').slice(0, 16) && (p.time || '').slice(0, 16) < nowIso.slice(0, 16));
+  const sumEl = document.getElementById('postSummary');
+  if (sumEl) {
+    sumEl.innerHTML = `오늘 올릴 글 <b style="color:#059669;">${todayPosts.length}건</b> · 예약 대기 <b>${scheduled.length}건</b>` +
+      (overdue.length ? ` · <span style="color:#b45309;">시간 지난 예약 ${overdue.length}건</span>` : '') +
+      ` · 임시저장 <b>${state.posts.filter(p => p.status === 'draft').length}건</b>`;
+  }
+
   const list = state.posts.filter(p => {
     if (postFilter !== 'all' && p.status !== postFilter) return false;
+    if (accVal && p.handle !== accVal) return false;
     if (q && !p.body.toLowerCase().includes(q) && !p.handle.toLowerCase().includes(q)) return false;
     return true;
   });
@@ -1598,26 +1756,40 @@ function renderPosts() {
     wrap.innerHTML = `<div class="card" style="grid-column:1/-1;text-align:center;color:var(--muted);padding:36px;">해당하는 게시물이 없어요.</div>`;
     return;
   }
-  wrap.innerHTML = list.map(p => `
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+  wrap.innerHTML = list.map(p => {
+    const st = p.stats || {};
+    const isSched = p.status === 'scheduled';
+    const late = isSched && (p.time || '').slice(0, 16) && (p.time || '').slice(0, 16) < nowIso.slice(0, 16);
+    return `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;flex-wrap:wrap;">
         <span style="font-weight:800;font-size:13px;">${esc(p.handle)}</span>
-        <span class="badge ${p.status==='published'?'badge-mint':p.status==='scheduled'?'badge-blue':'badge-warn'}">${statusLabel(p.status)}</span>
+        <span style="display:flex;gap:6px;align-items:center;">
+          <span class="badge ${p.status === 'published' ? 'badge-mint' : p.status === 'scheduled' ? 'badge-blue' : 'badge-warn'}">${statusLabel(p.status)}</span>
+          ${late ? '<span class="badge badge-warn">시간 지남</span>' : ''}
+        </span>
       </div>
       <div style="font-size:13px;white-space:pre-wrap;margin-bottom:10px;max-height:110px;overflow:auto;">${esc(p.body)}</div>
       ${(p.images && p.images.length) ? `<div class="tp-media-strip" style="margin-bottom:10px;">${p.images.map(src => `<img src="${src}" style="width:64px;height:64px;" alt="" />`).join('')}</div>` : ''}
       ${p.comment ? `<div style="font-size:12px;color:var(--muted);background:#f9fafb;padding:8px;border-radius:8px;margin-bottom:10px;white-space:pre-wrap;">${esc(p.comment)}</div>` : ''}
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-        <span style="font-size:11px;color:var(--muted);">${p.time.replace('T',' ')}</span>
-        <div style="display:flex;gap:6px;">
+      <div class="stat-grid">
+        <div class="stat-box"><label>조회</label><input value="${esc(st.views || '')}" placeholder="-" onchange="savePostStat('${p.id}','views',this.value)" /></div>
+        <div class="stat-box"><label>좋아요</label><input value="${esc(st.likes || '')}" placeholder="-" onchange="savePostStat('${p.id}','likes',this.value)" /></div>
+        <div class="stat-box"><label>댓글</label><input value="${esc(st.comments || '')}" placeholder="-" onchange="savePostStat('${p.id}','comments',this.value)" /></div>
+        <div class="stat-box"><label>성과 메모</label><input value="${esc(st.memo || '')}" placeholder="반응·링크 클릭 등" onchange="savePostStat('${p.id}','memo',this.value)" /></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-top:10px;">
+        <span style="font-size:11px;color:var(--muted);">${(p.time || '').replace('T', ' ')}</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="btn btn-outline btn-sm" onclick="copyPost('${p.id}','body')">본문</button>
           ${p.comment ? `<button class="btn btn-outline btn-sm" onclick="copyPost('${p.id}','comment')">댓글</button>` : ''}
+          <button class="btn btn-soft btn-sm" onclick="copyPost('${p.id}','both')">본문+댓글</button>
+          <button class="btn btn-outline btn-sm" onclick="downloadPostIcs('${p.id}')">📅 캘린더</button>
           <button class="btn btn-soft btn-sm" onclick="cyclePostStatus('${p.id}')">상태변경</button>
           <button class="btn btn-danger btn-sm" onclick="deletePost('${p.id}')">삭제</button>
         </div>
       </div>
-    </div>
-  `).join('');
+    </div>`;
+  }).join('');
 }
 function copyPost(id, part) {
   const p = state.posts.find(x => x.id === id);
@@ -1808,19 +1980,46 @@ function renderPersonas() {
       state.accounts.map(a => `<option value="${a.id}">${esc(a.handle)}에 바로 연결</option>`).join('');
   }
   const wrap = document.getElementById('personasList');
-  wrap.innerHTML = state.personas.map(p => `
-    <div style="border:1px solid var(--border);border-radius:12px;padding:12px;">
+  wrap.innerHTML = state.personas.map(p => {
+    if (editingPersonaId === p.id) {
+      return `<div style="border:2px solid var(--mint);border-radius:12px;padding:12px;background:#f8fffe;">
+        <div class="field" style="margin-bottom:8px;"><label>페이소나 이름</label><input class="input" id="edPName" value="${esc(p.name)}" /></div>
+        <div class="field" style="margin-bottom:8px;"><label>말투 스타일</label><select class="input" id="edPStyle">${STYLE_OPTIONS.map(o => `<option value="${o.v}" ${o.v === p.styleType ? 'selected' : ''}>${esc(o.l)}</option>`).join('')}</select></div>
+        <div class="field" style="margin-bottom:8px;"><label>말투 지시문</label><textarea class="input" id="edPPrompt" rows="3">${esc(p.prompt)}</textarea></div>
+        <div class="field" style="margin-bottom:8px;"><label>오프닝 훅 (줄바꿈으로 여러 개 · 돌아가며 사용)</label><textarea class="input" id="edPHooks" rows="3">${esc((p.hooks || []).join('\n'))}</textarea></div>
+        <div style="display:flex;gap:6px;"><button class="btn btn-primary btn-sm" onclick="savePersonaEdit('${p.id}')">저장</button><button class="btn btn-outline btn-sm" onclick="cancelPersonaEdit()">취소</button></div>
+      </div>`;
+    }
+    return `<div style="border:1px solid var(--border);border-radius:12px;padding:12px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:6px;flex-wrap:wrap;">
-        <div style="display:flex;align-items:center;gap:6px;">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <strong style="font-size:14px;">${esc(p.name)}</strong>
           ${p.refHandle ? `<span class="badge badge-purple">${esc(p.refHandle)} 참고</span>` : ''}
+          <span class="badge">${esc(styleLabel(p.styleType))}</span>
         </div>
-        ${state.personas.length > 1 ? `<button class="btn btn-danger btn-sm" onclick="delPersona('${p.id}')">삭제</button>` : ''}
+        <div style="display:flex;gap:4px;">
+          <button class="btn btn-outline btn-sm" onclick="editPersona('${p.id}')">✏️ 수정</button>
+          ${state.personas.length > 1 ? `<button class="btn btn-danger btn-sm" onclick="delPersona('${p.id}')">삭제</button>` : ''}
+        </div>
       </div>
       <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">${esc(p.prompt)}</div>
-      ${p.hooks && p.hooks[0] ? `<div style="font-size:11px;color:#047857;background:var(--mint-soft);padding:6px 8px;border-radius:8px;">“${esc(p.hooks[0])}”</div>` : ''}
-    </div>
-  `).join('');
+      ${(p.hooks || []).length ? `<div style="font-size:11px;color:#047857;background:var(--mint-soft);padding:6px 8px;border-radius:8px;">“${esc(p.hooks[0])}” <span style="color:#6b7280;">· 훅 ${p.hooks.length}개</span></div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function editPersona(id) { editingPersonaId = id; renderPersonas(); }
+function cancelPersonaEdit() { editingPersonaId = null; renderPersonas(); }
+function savePersonaEdit(id) {
+  const p = state.personas.find(x => x.id === id);
+  if (!p) return;
+  p.name = document.getElementById('edPName').value.trim() || p.name;
+  p.styleType = document.getElementById('edPStyle').value;
+  p.prompt = document.getElementById('edPPrompt').value.trim() || p.prompt;
+  p.hooks = document.getElementById('edPHooks').value.split('\n').map(s => s.trim()).filter(Boolean);
+  editingPersonaId = null;
+  saveData(); renderPersonas();
+  toast('페이소나를 저장했어요');
 }
 function addPersona() {
   const name = document.getElementById('pName').value.trim();
@@ -1902,10 +2101,7 @@ function renderTrends() {
   `).join('');
 }
 function useTrend(kw) {
-  go('editor');
-  setStep(2);
-  document.getElementById('edTitle').value = kw;
-  toast(`'${kw}' 주제로 바로 넘어왔어요!`);
+  useTopicInEditor(kw, '');
 }
 
 /* PRICE CARD CANVAS */
@@ -2066,116 +2262,838 @@ function resetAll() {
   saveData(); refreshStats(); toast('초기화 완료');
 }
 
-/* BENCHMARK ARCHIVE */
-function parseThreadsPostUrl(rawUrl) {
-  const s = (rawUrl || '').trim();
-  const m = s.match(/https?:\/\/(?:www\.)?threads\.(?:net|com)\/@?([A-Za-z0-9._]+)\/post\/([A-Za-z0-9_-]+)/i);
-  if (!m) return null;
-  const handle = m[1];
-  const postId = m[2];
-  return {
-    handle,
-    postId,
-    cleanUrl: `https://www.threads.com/@${handle}/post/${postId}`,
-    embedUrl: `https://www.threads.net/@${handle}/post/${postId}/embed`
-  };
-}
+/* ==========================================================================
+   토리레쓰 v5 — 라이브 피드(인기검색어·뉴스·스레드 인기글) + 벤치마킹 + 글감 연동
+   ========================================================================== */
 
-function decodeHtmlAndEscapes(str) {
-  return (str || '')
+/* ---------- [PURE] 텍스트 · URL · HTML 파서 (네트워크 없음) ---------- */
+function htmlUnescape(str) {
+  return String(str == null ? '' : str)
     .replace(/\\u0026/g, '&')
     .replace(/\\\//g, '/')
     .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"');
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&#x27;/gi, "'")
+    .replace(/&nbsp;/g, ' ');
 }
 
-function isPostMediaUrl(url) {
-  if (!url || !/^https?:\/\//.test(url)) return false;
-  if (url.includes('static.cdninstagram.com') || url.includes('rsrc.php')) return false;
-  if (url.includes('s150x150') || url.includes('s100x100') || url.includes('t51.82787-19')) return false;
-  return url.includes('scontent') || url.includes('fbcdn.net') || url.includes('cdninstagram.com');
+function stripTagsLite(html) {
+  return htmlUnescape(
+    String(html == null ? '' : html)
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(p|div|li)>/gi, '\n')
+      .replace(/<[^>]+>/g, '')
+  ).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-function mediaDedupKey(url) {
+/* 스레드 링크(짧은 공유 링크 포함) 해석 */
+function parseThreadsUrl(raw) {
+  let s = String(raw == null ? '' : raw).trim();
+  if (!s) return null;
+
+  // l.threads.com/?u=<encoded> 형태의 래퍼 풀기
+  const wrapM = s.match(/[?&]u=([^&\s]+)/);
+  if (/l\.threads\.com/i.test(s) && wrapM) {
+    try { s = decodeURIComponent(wrapM[1]); } catch (e) {}
+  }
+
+  const urlM = s.match(/https?:\/\/[^\s]+/i);
+  if (urlM) s = urlM[0];
+  else if (/^(?:www\.|m\.)?threads\.(?:net|com)\//i.test(s)) s = 'https://' + s;
+  else if (/^@?[A-Za-z0-9._]{2,}$/.test(s)) {
+    const h = s.replace(/^@+/, '');
+    return h ? { kind: 'profile', handle: '@' + h } : null;
+  } else {
+    return null;
+  }
+
+  s = s.replace(/[)\].,'"”’>\s]+$/, '');
+
+  let u;
+  try { u = new URL(s); } catch (e) { return null; }
+  const host = u.hostname.replace(/^www\./i, '').toLowerCase();
+  if (!/^threads\.(net|com)$/i.test(host)) {
+    if (/^threads\.[a-z.]+$/i.test(host)) { /* 국가 도메인 변형 허용 */ }
+    else return null;
+  }
+
+  const path = u.pathname.replace(/\/+$/, '');
+  let m;
+
+  // /@계정/post/ID , /@계정/post/ID/media , /@계정/post/ID?...
+  m = path.match(/^\/@([A-Za-z0-9._]+)\/post\/([A-Za-z0-9_-]+)/i);
+  if (m) return { kind: 'post', handle: '@' + m[1], postId: m[2] };
+
+  // /post/ID (계정 없는 형태)
+  m = path.match(/^\/post\/([A-Za-z0-9_-]+)/i);
+  if (m) return { kind: 'post', handle: '', postId: m[1] };
+
+  // /share/코드 , /t/코드  → 서버가 원글로 리다이렉트하는 짧은 링크
+  m = path.match(/^\/(?:share|t)\/([A-Za-z0-9_-]+)/i);
+  if (m) return { kind: 'share', code: m[1], host: host, site: /\.net$/i.test(host) ? 'net' : 'com' };
+
+  // /@계정 (프로필)
+  m = path.match(/^\/@([A-Za-z0-9._]+)$/i);
+  if (m) return { kind: 'profile', handle: '@' + m[1] };
+
+  return null;
+}
+
+const MEDIA_BLOCK_PATTERNS = [
+  /static\.cdninstagram\.com/i, /rsrc\.php/i, /\/emg1\//i,
+  /s150x150/i, /s100x100/i, /s320x320/i, /t51\.82787-19/i,
+  /profile_pic/i, /favicon/i, /\.ico(\?|$)/i, /sprite/i
+];
+
+function isPostImageUrl(url) {
+  const u = htmlUnescape(url || '');
+  if (!/^https?:\/\//i.test(u)) return false;
+  if (MEDIA_BLOCK_PATTERNS.some(function (re) { return re.test(u); })) return false;
+  return /scontent|cdninstagram|fbcdn\.net/i.test(u);
+}
+
+function isPostVideoUrl(url) {
+  const u = htmlUnescape(url || '');
+  return /^https?:\/\//i.test(u) && /\.mp4(\?|$)/i.test(u);
+}
+
+function mediaKey(url) {
+  const u = htmlUnescape(url || '');
   try {
-    const u = new URL(url);
-    return u.pathname.split('/').pop() || url;
-  } catch { return url; }
+    const p = new URL(u);
+    return (p.searchParams.get('ig_cache_key') || p.searchParams.get('_nc_vs') || p.pathname.split('/').pop() || u);
+  } catch (e) { return u; }
+}
+
+function dedupeMedia(list) {
+  const seen = {};
+  const out = [];
+  (list || []).forEach(function (u) {
+    const k = mediaKey(u);
+    if (!seen[k]) { seen[k] = 1; out.push(htmlUnescape(u)); }
+  });
+  return out;
+}
+
+/* 임베드 HTML → 본문 + 사진 + 동영상 */
+function parseEmbedHtml(html) {
+  const out = { text: '', images: [], videos: [], authorName: '', authorHandle: '' };
+  const h = String(html || '');
+  if (!h) return out;
+
+  const nameM = h.match(/class="HeaderLink"[^>]*>\s*<span>([^<]*)<\/span>/i);
+  if (nameM) out.authorName = htmlUnescape(nameM[1]).trim();
+  const handleM = h.match(/intent\/follow\?username=([A-Za-z0-9._]+)/i);
+  if (handleM) out.authorHandle = '@' + handleM[1];
+
+  const mainIdx = h.search(/class="BodyContainerNoThreadLine"/);
+  const main = mainIdx >= 0 ? h.slice(mainIdx) : h;
+  const parent = mainIdx >= 0 ? h.slice(0, mainIdx) : '';
+
+  const textOf = function (seg) {
+    const m = seg.match(/class="BodyTextContainer"[^>]*>\s*<span>([\s\S]*?)<\/span>/i);
+    return m ? stripTagsLite(m[1]) : '';
+  };
+  out.text = textOf(main) || textOf(h);
+
+  const collect = function (seg) {
+    const imgs = [];
+    const vids = [];
+    // 링크 미리보기(LinkAttachment)는 원글 사진이 아니므로 제외
+    const cleaned = seg.replace(/<div class="LinkAttachment[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/gi, ' ');
+
+    const imgRe = /<img\b[^>]*\bsrc="([^"]+)"/gi;
+    let m;
+    while ((m = imgRe.exec(cleaned)) !== null) {
+      const tag = m[0];
+      if (/profile picture/i.test(tag)) continue;
+      if (isPostImageUrl(m[1])) imgs.push(m[1]);
+    }
+
+    const srcRe = /<(?:video|source)\b[^>]*\bsrc="([^"]+)"/gi;
+    while ((m = srcRe.exec(cleaned)) !== null) {
+      if (isPostVideoUrl(m[1])) vids.push(m[1]);
+    }
+
+    const mp4Re = /https?:\/\/[^"'\s<>\\]+\.mp4[^"'\s<>\\]*/gi;
+    while ((m = mp4Re.exec(cleaned)) !== null) {
+      if (isPostVideoUrl(m[0])) vids.push(m[0]);
+    }
+
+    return { imgs: dedupeMedia(imgs), vids: dedupeMedia(vids) };
+  };
+
+  let got = collect(main);
+  if (!got.imgs.length && !got.vids.length && parent) got = collect(parent);
+  out.images = got.imgs;
+  out.videos = got.vids;
+  return out;
+}
+
+/* canonical / og:url 로 원글 주소 찾기 */
+function parseCanonicalFromHtml(html) {
+  const h = String(html || '');
+  let m = h.match(/<link[^>]+rel="canonical"[^>]+href="([^"]+)"/i) ||
+          h.match(/rel="canonical"[^>]+href="([^"]+)"/i) ||
+          h.match(/<meta[^>]+property="og:url"[^>]+content="([^"]+)"/i);
+  if (!m) return null;
+  const p = parseThreadsUrl(htmlUnescape(m[1]));
+  return (p && p.kind === 'post' && p.handle) ? p : null;
+}
+
+/* 스레드 검색 결과 HTML → 인기글 목록 */
+function parseThreadsSearchHtml(html) {
+  const posts = [];
+  const h = String(html || '');
+  if (!h) return posts;
+  const blocks = h.split(/(?=<div[^>]*data-pressable-container)/).slice(1);
+  const list = blocks.length ? blocks : [h];
+
+  list.forEach(function (b) {
+    const pm = b.match(/href="\/@([A-Za-z0-9._]+)\/post\/([A-Za-z0-9_-]+)"/);
+    if (!pm) return;
+    const handle = '@' + pm[1];
+    const postId = pm[2];
+    if (posts.some(function (p) { return p.postId === postId; })) return;
+
+    const dtM = b.match(/<time[^>]*datetime="([^"]+)"/i);
+    let text = '';
+    const bodyM = b.match(/<div class="xat24cr x1n2onr6 xdj266r"><span[^>]*><span>([\s\S]*?)<\/span>/i);
+    if (bodyM) text = stripTagsLite(bodyM[1]);
+    if (!text) {
+      // 클래스가 바뀌어도 동작하도록: 가장 긴 dir="auto" 본문 후보
+      const cands = [];
+      const re = /dir="auto"[^>]*>\s*<span>([\s\S]*?)<\/span>/gi;
+      let m;
+      while ((m = re.exec(b)) !== null) cands.push(stripTagsLite(m[1]));
+      cands.sort(function (a, c) { return c.length - a.length; });
+      text = cands[0] || '';
+    }
+
+    const imgs = [];
+    const imgRe = /<img\b[^>]*\bsrc="([^"]+)"/gi;
+    let im;
+    while ((im = imgRe.exec(b)) !== null) {
+      if (/profile picture/i.test(im[0])) continue;
+      if (isPostImageUrl(im[1])) imgs.push(im[1]);
+    }
+
+    const likeM = b.match(/title="Like"[\s\S]{0,1500}?>\s*(\d[\d.,]*\s*[Kk천만]?)\s*</);
+    const replyM = b.match(/title="Comment"[\s\S]{0,1500}?>\s*(\d[\d.,]*\s*[Kk천만]?)\s*</);
+
+    posts.push({
+      handle: handle,
+      postId: postId,
+      url: 'https://www.threads.com/' + handle + '/post/' + postId,
+      date: dtM ? dtM[1] : '',
+      text: text,
+      images: dedupeMedia(imgs).slice(0, 8),
+      likes: likeM ? likeM[1].replace(/\s+/g, '') : '',
+      replies: replyM ? replyM[1].replace(/\s+/g, '') : ''
+    });
+  });
+  return posts;
+}
+
+/* RSS/Atom XML → 글 목록 (구글 트렌드·연합뉴스·구글뉴스) */
+function parseRssXml(xml) {
+  const doc = new DOMParser().parseFromString(String(xml || ''), 'text/xml');
+  if (!doc || doc.getElementsByTagName('parsererror').length) throw new Error('RSS 형식이 아니에요');
+  const nodes = doc.getElementsByTagName('item');
+  const out = [];
+  for (let i = 0; i < nodes.length; i++) {
+    const it = nodes[i];
+    const g = function (tag) {
+      const n = it.getElementsByTagName(tag)[0];
+      return n ? String(n.textContent || '').trim() : '';
+    };
+    const item = {
+      title: g('title'),
+      link: g('link'),
+      desc: stripTagsLite(g('description')),
+      date: g('pubDate') || g('dc:date'),
+      author: g('author'),
+      source: g('source'),
+      traffic: g('ht:approx_traffic'),
+      newsTitle: g('ht:news_item_title'),
+      newsUrl: g('ht:news_item_url'),
+      picture: g('ht:picture')
+    };
+    if (!item.newsTitle) {
+      const ns = it.getElementsByTagNameNS('https://trends.google.com/trending/rss', 'news_item_title')[0];
+      if (ns) item.newsTitle = String(ns.textContent || '').trim();
+    }
+    if (item.title || item.link) out.push(item);
+  }
+  return out;
+}
+
+/* 벤치마킹 원글 구조 분석 (후킹·길이·이모지·CTA) */
+function analyzeBenchmarkText(text) {
+  const t = String(text || '');
+  const lines = t.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+  const emoji = (t.match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu) || []).length;
+  const tags = (t.match(/#[^\s#]+/g) || []);
+  const hasPrice = /(\d[\d,]{2,}\s*원|%\s*(↓|할인|off)|할인|특가|최저가)/.test(t);
+  const hasLink = /(https?:\/\/|링크|댓글에|프로필에|👇)/.test(t);
+  const hasCTA = /(댓글|링크|프로필|구매|확인|체크|저장|공유|👇)/.test(t);
+  const first = lines[0] || '';
+  return {
+    chars: t.length,
+    lines: lines.length,
+    avgLen: lines.length ? Math.round(t.length / lines.length) : 0,
+    emoji: emoji,
+    hashtags: tags.length,
+    hasPrice: hasPrice,
+    hasCTA: hasCTA,
+    hasLink: hasLink,
+    hook: first.slice(0, 60),
+    question: /[?？]/.test(first)
+  };
+}
+/* ---------- [PURE] 끝 ---------- */
+
+/* ---------- 네트워크 ---------- */
+const PROXY_JINA = 'https://r.jina.ai/';
+const PROXY_ALLORIGINS = 'https://api.allorigins.win/raw?url=';
+const TRENDS_URL = 'https://trends.google.com/trending/rss?geo=KR';
+const GOOGLE_NEWS_KR = 'https://news.google.com/rss?hl=ko&gl=KR&ceid=KR:ko';
+
+const NEWS_FEEDS = [
+  { id: 'top', label: '주요', url: 'https://www.yna.co.kr/rss/news.xml' },
+  { id: 'economy', label: '경제', url: 'https://www.yna.co.kr/rss/economy.xml' },
+  { id: 'politics', label: '정치', url: 'https://www.yna.co.kr/rss/politics.xml' },
+  { id: 'society', label: '사회', url: 'https://www.yna.co.kr/rss/society.xml' },
+  { id: 'industry', label: '산업', url: 'https://www.yna.co.kr/rss/industry.xml' },
+  { id: 'international', label: '세계', url: 'https://www.yna.co.kr/rss/international.xml' },
+  { id: 'culture', label: '문화', url: 'https://www.yna.co.kr/rss/culture.xml' },
+  { id: 'sports', label: '스포츠', url: 'https://www.yna.co.kr/rss/sports.xml' }
+];
+
+function fetchWithTimeout(url, opts, ms) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(function () { ctrl.abort(); }, ms || 20000);
+  const o = Object.assign({ signal: ctrl.signal, cache: 'no-store' }, opts || {});
+  return fetch(url, o).finally(function () { clearTimeout(timer); });
+}
+
+async function fetchViaJina(url, format) {
+  const r = await fetchWithTimeout(PROXY_JINA + url, {
+    headers: { 'X-Return-Format': format || 'html', 'X-No-Cache': 'true' }
+  }, 40000);
+  if (!r.ok) throw new Error('jina ' + r.status);
+  const t = await r.text();
+  const head = t.slice(0, 300);
+  if (/^\s*\{\s*"data"/.test(head) && /"code"\s*:/.test(t.slice(0, 600))) {
+    const name = (t.match(/"name"\s*:\s*"([^"]+)"/) || [])[1] || 'blocked';
+    throw new Error('jina ' + name);
+  }
+  return t;
+}
+
+/* 직접 → r.jina.ai → allorigins 순서로 원본 텍스트 확보 */
+async function fetchRawSmart(url, opts) {
+  const o = opts || {};
+  const tried = [];
+  if (!o.noDirect) {
+    try {
+      const r = await fetchWithTimeout(url, {}, 12000);
+      if (r.ok) {
+        const t = await r.text();
+        if (t && t.length > 40) return t;
+      }
+      tried.push('direct');
+    } catch (e) { tried.push('direct'); }
+  }
+  try {
+    const t = await fetchViaJina(url, 'html');
+    if (t && t.length > 40) return t;
+    tried.push('jina');
+  } catch (e) { tried.push('jina'); }
+  try {
+    const r = await fetchWithTimeout(PROXY_ALLORIGINS + encodeURIComponent(url), {}, 20000);
+    const t = await r.text();
+    if (r.ok && t && t.length > 40 && !/^error code/i.test(t)) return t;
+    tried.push('allorigins');
+  } catch (e) { tried.push('allorigins'); }
+  throw new Error('불러오기 실패(' + tried.join('·') + ')');
+}
+
+async function fetchRss2Json(url) {
+  const r = await fetchWithTimeout('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(url) + '&count=40', {}, 20000);
+  const j = await r.json();
+  if (!j || j.status !== 'ok') throw new Error('rss2json 실패');
+  return (j.items || []).map(function (i) {
+    return {
+      title: i.title, link: i.link, desc: stripTagsLite(i.description || ''),
+      date: i.pubDate, source: '', picture: i.thumbnail || ''
+    };
+  });
+}
+
+function timeAgoLabel(dateStr) {
+  const t = Date.parse(dateStr);
+  if (!t) return '';
+  const diff = Date.now() - t;
+  if (diff < 0) return '방금';
+  const m = Math.floor(diff / 60000);
+  if (m < 1) return '방금';
+  if (m < 60) return m + '분 전';
+  const h = Math.floor(m / 60);
+  if (h < 24) return h + '시간 전';
+  const d = Math.floor(h / 24);
+  if (d < 8) return d + '일 전';
+  return new Date(t).toLocaleDateString('ko-KR');
+}
+
+/* ---------- 라이브 피드 상태 ---------- */
+const liveState = {
+  trends: null, trendsAt: 0,
+  news: {}, newsAt: {}, newsSection: 'top',
+  threads: null, threadsAt: 0, threadsKeyword: '',
+  busy: {}
+};
+
+function setLiveStatus(id, msg) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = msg;
+}
+function liveBusy(key, on, btnId, busyLabel, idleLabel) {
+  liveState.busy[key] = !!on;
+  const b = document.getElementById(btnId);
+  if (b) { b.disabled = !!on; b.textContent = on ? busyLabel : idleLabel; }
+}
+
+/* ---------- 인기검색어 ---------- */
+async function fetchLiveTrends() {
+  const xml = await fetchRawSmart(TRENDS_URL);
+  const items = parseRssXml(xml).slice(0, 20);
+  if (!items.length) throw new Error('검색어가 비어 있어요');
+  return items.map(function (it, i) {
+    return {
+      rank: i + 1,
+      keyword: it.title,
+      traffic: it.traffic,
+      newsTitle: it.newsTitle,
+      newsUrl: it.newsUrl,
+      picture: it.picture,
+      date: it.date
+    };
+  });
+}
+
+async function loadLiveTrends(force) {
+  if (!force && liveState.trends && Date.now() - liveState.trendsAt < 5 * 60000) {
+    renderTrendsLive(); renderHomeTrends(); return;
+  }
+  setLiveStatus('trendStatus', '실시간 인기검색어 불러오는 중…');
+  try {
+    const list = await fetchLiveTrends();
+    liveState.trends = list;
+    liveState.trendsAt = Date.now();
+    renderTrendsLive(); renderHomeTrends(); renderThreadsTabsHint();
+    setLiveStatus('trendStatus', '구글 트렌드 한국 · 방금 업데이트');
+  } catch (e) {
+    setLiveStatus('trendStatus', '인기검색어를 못 불러왔어요 · ' + e.message);
+    const wrap = document.getElementById('trendKeywordList');
+    if (wrap && !liveState.trends) wrap.innerHTML = '<div class="live-empty">잠시 후 새로고침을 눌러 주세요.</div>';
+  }
+}
+
+function renderTrendsLive() {
+  const wrap = document.getElementById('trendKeywordList');
+  if (!wrap) return;
+  const list = liveState.trends || [];
+  if (!list.length) { wrap.innerHTML = '<div class="live-empty">아직 불러온 검색어가 없어요.</div>'; return; }
+  wrap.innerHTML = list.map(function (k, i) {
+    return '<div class="live-row">' +
+      '<div class="live-rank">' + (i + 1) + '</div>' +
+      '<div class="live-main">' +
+        '<div class="live-title">' + esc(k.keyword) + (k.traffic ? ' <span class="badge badge-mint">' + esc(k.traffic) + '</span>' : '') + '</div>' +
+        (k.newsTitle ? '<div class="live-sub">📰 ' + esc(k.newsTitle) + '</div>' : '') +
+      '</div>' +
+      '<div class="live-actions">' +
+        '<button class="btn btn-soft btn-sm" onclick="useTrendKeywordByIndex(' + i + ')" title="이 글감으로 쓰기">✍️ 글감</button>' +
+        '<button class="btn btn-outline btn-sm" onclick="openThreadsForIndex(' + i + ')" title="이 키워드로 스레드 인기글">💬 스레드</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function useTrendKeywordByIndex(i) {
+  const k = (liveState.trends || [])[i];
+  if (!k) return;
+  useTopicInEditor(k.keyword, k.newsTitle ? ('오늘 뜬 이슈: ' + k.newsTitle) : '');
+}
+
+function openThreadsForIndex(i) {
+  const k = (liveState.trends || [])[i];
+  if (!k) return;
+  openThreadsFor(k.keyword);
+}
+
+function renderHomeTrends() {
+  const wrap = document.getElementById('homeTrendChips');
+  if (!wrap) return;
+  const list = (liveState.trends || []).slice(0, 10);
+  if (!list.length) { wrap.innerHTML = '<span style="font-size:13px;color:var(--muted);">새로고침을 눌러 실시간 검색어를 불러와 보세요.</span>'; return; }
+  wrap.innerHTML = list.map(function (k, i) {
+    return '<button class="kw-chip" onclick="useTrendKeywordByIndex(' + i + ')">' +
+      '<b>' + (k.rank) + '</b> ' + esc(k.keyword) + '</button>';
+  }).join('');
+  const st = document.getElementById('homeTrendStatus');
+  if (st) st.textContent = '구글 트렌드 한국 기준 · 누르면 에디터로 넘어가요';
+}
+
+/* ---------- 실시간 뉴스 ---------- */
+async function fetchNewsSection(id) {
+  const conf = NEWS_FEEDS.filter(function (f) { return f.id === id; })[0] || NEWS_FEEDS[0];
+  try {
+    const xml = await fetchRawSmart(conf.url);
+    const items = parseRssXml(xml).slice(0, 40);
+    if (!items.length) throw new Error('기사가 비어 있어요');
+    return items;
+  } catch (e) {
+    const items = await fetchRss2Json(GOOGLE_NEWS_KR);
+    return items.map(function (i) {
+      return { title: i.title, link: i.link, desc: i.desc, date: i.date, source: '', picture: i.picture };
+    });
+  }
+}
+
+async function loadLiveNews(sectionId, force) {
+  const id = sectionId || liveState.newsSection || 'top';
+  liveState.newsSection = id;
+  renderNewsTabs();
+  const cached = liveState.news[id];
+  if (!force && cached && Date.now() - (liveState.newsAt[id] || 0) < 3 * 60000) {
+    renderNewsLive(); return;
+  }
+  setLiveStatus('newsStatus', '실시간 뉴스 불러오는 중…');
+  const wrap = document.getElementById('newsList');
+  if (wrap && !cached) wrap.innerHTML = '<div class="live-empty">불러오는 중…</div>';
+  try {
+    const items = await fetchNewsSection(id);
+    liveState.news[id] = items;
+    liveState.newsAt[id] = Date.now();
+    renderNewsLive();
+    setLiveStatus('newsStatus', '연합뉴스 실시간 · 방금 업데이트');
+  } catch (e) {
+    setLiveStatus('newsStatus', '뉴스를 못 불러왔어요 · ' + e.message);
+    if (wrap && !cached) wrap.innerHTML = '<div class="live-empty">잠시 후 새로고침을 눌러 주세요.</div>';
+  }
+}
+
+function renderNewsTabs() {
+  const wrap = document.getElementById('newsTabs');
+  if (!wrap) return;
+  wrap.innerHTML = NEWS_FEEDS.map(function (f) {
+    const on = f.id === liveState.newsSection;
+    return '<button class="tab-btn ' + (on ? 'active' : '') + '" onclick="loadLiveNews(\'' + f.id + '\')">' + esc(f.label) + '</button>';
+  }).join('');
+}
+
+function renderNewsLive() {
+  const wrap = document.getElementById('newsList');
+  if (!wrap) return;
+  const list = (liveState.news[liveState.newsSection] || []).slice(0, 30);
+  if (!list.length) { wrap.innerHTML = '<div class="live-empty">아직 불러온 기사가 없어요.</div>'; return; }
+  wrap.innerHTML = list.map(function (n, i) {
+    const title = n.title || '(제목 없음)';
+    const summary = (n.desc || '').replace(/\s+/g, ' ').slice(0, 160);
+    return '<div class="news-row">' +
+      '<div class="live-main">' +
+        '<div class="news-title">' + esc(title) + '</div>' +
+        (summary ? '<div class="live-sub">' + esc(summary) + (n.desc.length > 160 ? '…' : '') + '</div>' : '') +
+        '<div class="live-meta">' + (n.source ? esc(n.source) + ' · ' : '') + esc(timeAgoLabel(n.date)) + '</div>' +
+      '</div>' +
+      '<div class="live-actions">' +
+        '<button class="btn btn-soft btn-sm" onclick="useNewsInEditor(' + i + ')">✍️ 글감</button>' +
+        (n.link ? '<a class="btn btn-outline btn-sm" href="' + esc(n.link) + '" target="_blank" rel="noopener">원문 ↗</a>' : '') +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+/* ---------- 스레드 인기글 ---------- */
+async function loadThreadsPopular(keyword, force) {
+  const kw = (keyword || liveState.threadsKeyword || '').trim();
+  if (!kw) { toast('검색할 키워드를 넣어 주세요'); return; }
+  liveState.threadsKeyword = kw;
+  const input = document.getElementById('threadsKeyword');
+  if (input && input.value.trim() !== kw) input.value = kw;
+
+  const cached = liveState.threads;
+  const sameKw = cached && cached.keyword === kw;
+  if (!force && sameKw && Date.now() - liveState.threadsAt < 3 * 60000) {
+    renderThreadsLive(); return;
+  }
+
+  liveBusy('threads', true, 'btnThreadsLoad', '불러오는 중…', '🔎 인기글 불러오기');
+  setLiveStatus('threadsStatus', '스레드에서 "' + kw + '" 반응 좋은 글을 찾는 중…');
+  const wrap = document.getElementById('threadsList');
+  if (wrap && !sameKw) wrap.innerHTML = '<div class="live-empty">불러오는 중… (5~10초 걸려요)</div>';
+
+  try {
+    const url = 'https://www.threads.com/search?q=' + encodeURIComponent(kw) + '&serp_type=default';
+    const html = await fetchRawSmart(url, { noDirect: false });
+    const posts = parseThreadsSearchHtml(html);
+    if (!posts.length) throw new Error('검색 결과에서 글을 찾지 못했어요');
+    liveState.threads = { keyword: kw, posts: posts };
+    liveState.threadsAt = Date.now();
+    renderThreadsLive();
+    setLiveStatus('threadsStatus', '"' + kw + '" 검색 상위 ' + posts.length + '개 · 방금 업데이트');
+  } catch (e) {
+    setLiveStatus('threadsStatus', '스레드 인기글을 못 불러왔어요 · ' + e.message);
+    if (wrap && !sameKw) wrap.innerHTML = '<div class="live-empty">키워드를 바꿔 보거나 잠시 후 다시 시도해 주세요.</div>';
+  } finally {
+    liveBusy('threads', false, 'btnThreadsLoad', '불러오는 중…', '🔎 인기글 불러오기');
+  }
+}
+
+function openThreadsFor(keyword) {
+  go('trends');
+  switchTrendTab('threads');
+  const input = document.getElementById('threadsKeyword');
+  if (input) input.value = keyword;
+  loadThreadsPopular(keyword, true);
+}
+
+function renderThreadsLive() {
+  const wrap = document.getElementById('threadsList');
+  if (!wrap) return;
+  const data = liveState.threads;
+  if (!data || !data.posts || !data.posts.length) {
+    wrap.innerHTML = '<div class="live-empty">키워드를 넣고 인기글을 불러와 보세요.</div>';
+    return;
+  }
+  wrap.innerHTML = data.posts.map(function (p, i) {
+    const imgs = (p.images || []).slice(0, 4).map(function (src) {
+      return '<img src="' + esc(src) + '" alt="" loading="lazy" />';
+    }).join('');
+    return '<div class="card bm-card">' +
+      '<div class="bm-head">' +
+        '<div class="bm-who"><span class="avatar" style="width:28px;height:28px;font-size:12px;">' + esc((p.handle || '?').replace('@', '').charAt(0).toUpperCase()) + '</span>' +
+        '<b>' + esc(p.handle) + '</b>' +
+        '<span class="live-meta">' + esc(timeAgoLabel(p.date)) + '</span>' +
+        (p.likes ? '<span class="badge badge-mint">♡ ' + esc(p.likes) + '</span>' : '') +
+        (p.replies ? '<span class="badge">💬 ' + esc(p.replies) + '</span>' : '') +
+        '</div>' +
+        (p.url ? '<a class="btn btn-outline btn-sm" href="' + esc(p.url) + '" target="_blank" rel="noopener">원문 ↗</a>' : '') +
+      '</div>' +
+      '<div class="bm-text">' + esc(p.text || '(본문 없음)') + '</div>' +
+      (imgs ? '<div class="bm-media-strip">' + imgs + '</div>' : '') +
+      '<div class="live-actions" style="margin-top:10px;">' +
+        '<button class="btn btn-outline btn-sm" onclick="savePopularToBenchmark(' + i + ')">🔖 보관함 저장</button>' +
+        '<button class="btn btn-primary btn-sm" onclick="usePopularInEditor(' + i + ')">✨ 내 페르소나로 쓰기</button>' +
+        '<button class="btn btn-outline btn-sm" onclick="benchmarkToPersonaFromPopular(' + i + ')">🎭 말투 벤치마킹</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function popularToBenchmarkItem(p) {
+  return {
+    id: 'bm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    handle: p.handle,
+    authorDisplay: p.handle,
+    url: p.url || '',
+    text: p.text || '(본문 텍스트 없음)',
+    images: p.images || [],
+    videos: [],
+    tag: (liveState.threadsKeyword || '') + ' 인기글',
+    createdAt: new Date().toLocaleDateString('ko-KR')
+  };
+}
+
+function savePopularToBenchmark(idx) {
+  const d = liveState.threads;
+  if (!d || !d.posts[idx]) return;
+  const p = d.posts[idx];
+  if ((state.benchmarks || []).some(function (b) { return b.url && b.url === p.url; })) {
+    toast('이미 보관함에 있어요!'); return;
+  }
+  state.benchmarks = state.benchmarks || [];
+  state.benchmarks.unshift(popularToBenchmarkItem(p));
+  saveData();
+  toast('벤치마킹 보관함에 저장했어요!');
+}
+
+function usePopularInEditor(idx) {
+  const d = liveState.threads;
+  if (!d || !d.posts[idx]) return;
+  const p = d.posts[idx];
+  let item = (state.benchmarks || []).filter(function (b) { return b.url && b.url === p.url; })[0];
+  if (!item) {
+    item = popularToBenchmarkItem(p);
+    state.benchmarks = state.benchmarks || [];
+    state.benchmarks.unshift(item);
+    saveData();
+  }
+  useBenchmarkInEditor(item.id);
+}
+
+function benchmarkToPersonaFromPopular(idx) {
+  const d = liveState.threads;
+  if (!d || !d.posts[idx]) return;
+  const p = d.posts[idx];
+  let item = (state.benchmarks || []).filter(function (b) { return b.url && b.url === p.url; })[0];
+  if (!item) {
+    item = popularToBenchmarkItem(p);
+    state.benchmarks = state.benchmarks || [];
+    state.benchmarks.unshift(item);
+    saveData();
+  }
+  benchmarkToPersona(item.id);
+}
+
+/* ---------- 글감 → 에디터 연결 ---------- */
+function ensureEditorReady() {
+  if (!state.accounts.length) return false;
+  if (!state.accounts.some(function (a) { return a.selected; })) {
+    state.accounts[0].selected = true;
+    saveData();
+  }
+  return true;
+}
+
+function useTopicInEditor(keyword, context) {
+  go('editor');
+  const t = document.getElementById('edTitle');
+  const c = document.getElementById('edContext');
+  if (t) t.value = keyword || '';
+  if (c) c.value = context ? ('오늘 뜬 이슈: ' + context) : '';
+  ensureEditorReady();
+  setStep(2);
+  toast('"' + (keyword || '') + '" 글감을 에디터에 넣었어요');
+}
+
+function useNewsInEditor(idx) {
+  const n = (liveState.news[liveState.newsSection] || [])[idx];
+  if (!n) return;
+  go('editor');
+  const t = document.getElementById('edTitle');
+  const c = document.getElementById('edContext');
+  if (t) t.value = (n.title || '').replace(/\[[^\]]*\]/g, '').trim().slice(0, 40);
+  if (c) {
+    c.value = '오늘 뉴스: ' + (n.title || '') + '\n' +
+      (n.desc ? '요약: ' + n.desc.replace(/\s+/g, ' ').slice(0, 200) + '\n' : '') +
+      '→ 이 뉴스에 내 경험·생활 관점 한 줄을 더해서 써 보기';
+  }
+  ensureEditorReady();
+  setStep(2);
+  toast('뉴스를 글감으로 넣었어요');
+}
+
+function useTrendInEditor(kw) {
+  useTopicInEditor(kw, '');
+}
+
+/* ---------- 벤치마킹: 링크에서 원글·사진·영상 추출 ---------- */
+async function resolveCanonicalTarget(shareUrl) {
+  // 1) microlink (작은 JSON, 리다이렉트 추적)
+  try {
+    const r = await fetchWithTimeout('https://api.microlink.io?url=' + encodeURIComponent(shareUrl), {}, 15000);
+    const j = await r.json();
+    const cands = [];
+    if (j && j.data && j.data.url) cands.push(j.data.url);
+    if (j && Array.isArray(j.redirects)) j.redirects.forEach(function (x) { if (x && x.url) cands.push(x.url); });
+    for (let i = 0; i < cands.length; i++) {
+      const p = parseThreadsUrl(cands[i]);
+      if (p && p.kind === 'post' && p.handle) return p;
+    }
+  } catch (e) {}
+
+  // 2) jina html 의 canonical / og:url
+  try {
+    const html = await fetchViaJina(shareUrl, 'html');
+    const p = parseCanonicalFromHtml(html);
+    if (p) return p;
+  } catch (e) {}
+
+  // 3) jina markdown 의 Final URL
+  try {
+    const md = await fetchViaJina(shareUrl, 'markdown');
+    const m = md.match(/Final URL:\s*(\S+)/i) || md.match(/URL Source:\s*(\S+)/i);
+    if (m) {
+      const p = parseThreadsUrl(htmlUnescape(m[1]));
+      if (p && p.kind === 'post' && p.handle) return p;
+    }
+  } catch (e) {}
+  return null;
+}
+
+async function resolveThreadsTarget(rawInput) {
+  const parsed = parseThreadsUrl(rawInput);
+  if (!parsed) {
+    throw new Error('스레드 글 링크를 찾지 못했어요. threads.com/@계정/post/… 또는 threads.com/share/… 링크를 넣어 주세요.');
+  }
+  if (parsed.kind === 'post' && parsed.handle) return { target: parsed, via: 'direct' };
+  if (parsed.kind === 'share') {
+    const shareUrl = 'https://www.threads.' + (parsed.site || 'com') + '/share/' + parsed.code;
+    const p = await resolveCanonicalTarget(shareUrl);
+    if (!p) throw new Error('짧은 공유 링크를 풀지 못했어요. 원글 주소(threads.com/@계정/post/…)를 직접 넣어 주세요.');
+    return { target: p, via: 'share' };
+  }
+  if (parsed.kind === 'post' && !parsed.handle) {
+    const p = await resolveCanonicalTarget('https://www.threads.com/post/' + parsed.postId);
+    return { target: p || parsed, via: 'post' };
+  }
+  if (parsed.kind === 'profile') {
+    throw new Error('프로필 주소예요. 게시글 주소(…/post/…)를 넣어 주세요.');
+  }
+  throw new Error('링크를 이해하지 못했어요.');
 }
 
 async function fetchThreadsPostData(rawUrl) {
-  const parsed = parseThreadsPostUrl(rawUrl);
-  if (!parsed) throw new Error('올바른 스레드 게시글 링크(@계정/post/...)가 아니에요.');
+  const resolved = await resolveThreadsTarget(rawUrl);
+  const target = resolved.target;
+  const handle = target.handle || '';
+  const postId = target.postId;
+  const cleanUrl = 'https://www.threads.com/' + handle + '/post/' + postId;
+  const embedUrl = 'https://www.threads.net/' + handle + '/post/' + postId + '/embed';
 
-  const [mdRes, htmlRes, microRes] = await Promise.allSettled([
-    fetch(`https://r.jina.ai/${parsed.embedUrl}`).then(r => r.ok ? r.text() : ''),
-    fetch(`https://r.jina.ai/${parsed.embedUrl}`, { headers: { 'X-Return-Format': 'html' } }).then(r => r.ok ? r.text() : ''),
-    fetch(`https://api.microlink.io?url=${encodeURIComponent(parsed.cleanUrl)}`).then(r => r.ok ? r.json() : null)
-  ]);
+  let embedHtml = '';
+  let embedError = '';
+  try { embedHtml = await fetchViaJina(embedUrl, 'html'); }
+  catch (e) { embedError = e.message; }
 
-  const mdText = mdRes.status === 'fulfilled' ? mdRes.value : '';
-  const htmlText = htmlRes.status === 'fulfilled' ? decodeHtmlAndEscapes(htmlRes.value) : '';
-  const microData = (microRes.status === 'fulfilled' && microRes.value?.status === 'success') ? microRes.value.data : null;
+  const parsed = parseEmbedHtml(embedHtml);
 
-  let text = '';
-  if (microData?.description) {
-    text = microData.description.trim();
+  let text = parsed.text || '';
+  let images = parsed.images || [];
+  let videos = parsed.videos || [];
+  let authorDisplay = parsed.authorName || handle;
+
+  if (!text || (!images.length && !videos.length)) {
+    // 보조: microlink 메타데이터
+    try {
+      const r = await fetchWithTimeout('https://api.microlink.io?url=' + encodeURIComponent(cleanUrl), {}, 15000);
+      const j = await r.json();
+      const d = (j && j.data) || {};
+      if (!text && d.description) text = String(d.description).trim();
+      if (!images.length && d.image && d.image.url && isPostImageUrl(d.image.url)) images = [d.image.url];
+      if (d.title && (!parsed.authorName)) authorDisplay = String(d.title).replace(/\s+on Threads$/i, '').trim();
+    } catch (e) {}
   }
-  if (!text && mdText) {
-    const lines = mdText.split('\n').map(l => l.trim()).filter(Boolean);
-    const followIdx = lines.findIndex(l => l.includes('intent/follow'));
-    const bodyLines = [];
-    for (let i = (followIdx >= 0 ? followIdx + 1 : 0); i < lines.length; i++) {
-      const l = lines[i];
-      if (l.startsWith('![')) break;
-      if (l.startsWith('Title:') || l.startsWith('URL Source:') || l.startsWith('Markdown Content:') || l.startsWith('[](https://www.threads')) continue;
-      bodyLines.push(l.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1'));
-    }
-    text = bodyLines.join('\n').trim();
+
+  if (!text && !images.length && !videos.length) {
+    throw new Error(embedError
+      ? '원글을 읽지 못했어요(' + embedError + '). 비공개 계정이거나 삭제된 글일 수 있어요.'
+      : '원글 내용을 찾지 못했어요. 비공개 계정이거나 삭제된 글일 수 있어요.');
   }
 
-  const images = [];
-  const videos = [];
-  const seenImg = new Set();
-  const seenVid = new Set();
-
-  const addImg = (u) => {
-    const clean = decodeHtmlAndEscapes(u).replace(/[)"'\s\\]+$/, '');
-    if (!isPostMediaUrl(clean)) return;
-    const key = mediaDedupKey(clean);
-    if (!seenImg.has(key)) { seenImg.add(key); images.push(clean); }
-  };
-  const addVid = (u) => {
-    const clean = decodeHtmlAndEscapes(u).replace(/[)"'\s\\]+$/, '');
-    if (!clean || !/^https?:\/\//.test(clean)) return;
-    const key = mediaDedupKey(clean);
-    if (!seenVid.has(key)) { seenVid.add(key); videos.push(clean); }
-  };
-
-  if (htmlText) {
-    const vidMatches = htmlText.match(/https?:\/\/[^"'\s<>\\]+\.mp4[^"'\s<>\\]*/gi) || [];
-    vidMatches.forEach(addVid);
-    const imgMatches = htmlText.match(/https?:\/\/scontent[^"'\s<>\\]+/gi) || [];
-    imgMatches.forEach(addImg);
-  }
-  if (mdText) {
-    const mdImgRegex = /!\[[^\]]*\]\((https?:\/\/[^)]+)\)/g;
-    let m;
-    while ((m = mdImgRegex.exec(mdText)) !== null) {
-      addImg(m[1]);
-    }
-  }
-  if (microData?.video?.url) addVid(microData.video.url);
-  if (microData?.image?.url && !images.length) addImg(microData.image.url);
-
-  const authorTitle = microData?.title ? microData.title.replace(/\s+on Threads$/i, '').trim() : `@${parsed.handle}`;
   return {
-    handle: '@' + parsed.handle,
-    authorDisplay: authorTitle,
-    url: parsed.cleanUrl,
-    text,
-    images,
-    videos
+    handle: handle,
+    authorDisplay: authorDisplay,
+    url: cleanUrl,
+    text: text,
+    images: images,
+    videos: videos,
+    via: resolved.via
   };
 }
 
@@ -2186,7 +3104,7 @@ async function pasteBenchmarkUrl() {
       document.getElementById('bmUrlInput').value = txt.trim();
       toast('링크를 붙여넣었어요!');
     }
-  } catch {
+  } catch (e) {
     toast('브라우저 권한상 직접 길게 눌러 붙여넣어 주세요!');
   }
 }
@@ -2216,15 +3134,22 @@ async function fetchBenchmarkFromUrl() {
       text: data.text || '(본문 텍스트 없음 · 미디어 게시물)',
       images: data.images,
       videos: data.videos,
-      tag,
+      tag: tag,
       createdAt: new Date().toLocaleDateString('ko-KR')
     };
     state.benchmarks = state.benchmarks || [];
+    if (state.benchmarks.some(function (b) { return b.url && b.url === item.url; })) {
+      statusEl.textContent = '이미 보관함에 있는 링크예요. (사진·영상은 🔄 미디어 갱신으로 새로 받을 수 있어요)';
+      renderBenchmarks();
+      toast('이미 저장된 링크예요');
+      return;
+    }
     state.benchmarks.unshift(item);
     saveData();
     input.value = '';
     document.getElementById('bmTagInput').value = '';
-    statusEl.textContent = `저장 완료! (사진 ${data.images.length}장 · 영상 ${data.videos.length}개)`;
+    statusEl.textContent = (data.via === 'share' ? '짧은 공유 링크를 원글로 풀었어요 · ' : '') +
+      '저장 완료! (사진 ' + data.images.length + '장 · 영상 ' + data.videos.length + '개)';
     renderBenchmarks();
     toast('벤치마킹 보관함에 저장됐어요!');
   } catch (e) {
@@ -2239,18 +3164,18 @@ async function fetchBenchmarkFromUrl() {
 function handleManualBmMedia(e) {
   const files = Array.from(e.target.files || []);
   if (!files.length) return;
-  files.forEach(file => {
+  files.forEach(function (file) {
     if (file.type.startsWith('image/')) {
       const reader = new FileReader();
-      reader.onload = ev => {
+      reader.onload = function (ev) {
         manualBmMedia.push({ type: 'image', url: ev.target.result });
-        document.getElementById('bmManualMediaCount').textContent = `사진·영상 ${manualBmMedia.length}개 선택됨`;
+        document.getElementById('bmManualMediaCount').textContent = '사진·영상 ' + manualBmMedia.length + '개 선택됨';
       };
       reader.readAsDataURL(file);
     } else if (file.type.startsWith('video/')) {
       const url = URL.createObjectURL(file);
-      manualBmMedia.push({ type: 'video', url });
-      document.getElementById('bmManualMediaCount').textContent = `사진·영상 ${manualBmMedia.length}개 선택됨`;
+      manualBmMedia.push({ type: 'video', url: url });
+      document.getElementById('bmManualMediaCount').textContent = '사진·영상 ' + manualBmMedia.length + '개 선택됨';
     }
   });
   e.target.value = '';
@@ -2267,11 +3192,11 @@ function saveManualBenchmark() {
     id: 'bm_' + Date.now(),
     handle: author.startsWith('@') ? author : '@' + author,
     authorDisplay: author,
-    url,
-    text,
-    images: manualBmMedia.filter(m => m.type === 'image').map(m => m.url),
-    videos: manualBmMedia.filter(m => m.type === 'video').map(m => m.url),
-    tag,
+    url: url,
+    text: text,
+    images: manualBmMedia.filter(function (m) { return m.type === 'image'; }).map(function (m) { return m.url; }),
+    videos: manualBmMedia.filter(function (m) { return m.type === 'video'; }).map(function (m) { return m.url; }),
+    tag: tag,
     createdAt: new Date().toLocaleDateString('ko-KR')
   };
   state.benchmarks = state.benchmarks || [];
@@ -2287,55 +3212,56 @@ function saveManualBenchmark() {
 }
 
 async function refreshBenchmarkMedia(id) {
-  const bm = (state.benchmarks || []).find(b => b.id === id);
+  const bm = (state.benchmarks || []).filter(function (b) { return b.id === id; })[0];
   if (!bm || !bm.url) { toast('원글 링크가 없는 항목이에요.'); return; }
   toast('최신 사진·영상을 다시 불러오는 중...');
   try {
     const data = await fetchThreadsPostData(bm.url);
     if (data.images.length) bm.images = data.images;
     if (data.videos.length) bm.videos = data.videos;
-    if (data.text && bm.text.startsWith('(본문 텍스트 없음')) bm.text = data.text;
+    if (data.text && (!bm.text || bm.text.indexOf('(본문 텍스트 없음') === 0)) bm.text = data.text;
     saveData();
     renderBenchmarks();
-    toast(`갱신 완료! (사진 ${bm.images.length}장 · 영상 ${bm.videos.length}개)`);
+    toast('갱신 완료! (사진 ' + bm.images.length + '장 · 영상 ' + bm.videos.length + '개)');
   } catch (e) {
     toast(e.message || '다시 불러오기에 실패했어요.');
   }
 }
 
 function useBenchmarkInEditor(id) {
-  const bm = (state.benchmarks || []).find(b => b.id === id);
+  const bm = (state.benchmarks || []).filter(function (b) { return b.id === id; })[0];
   if (!bm) return;
   activeBenchmarkId = bm.id;
 
   editorMedia = [];
-  (bm.images || []).forEach((url, idx) => {
+  (bm.images || []).forEach(function (url, idx) {
     editorMedia.push({
       id: 'bm_img_' + Date.now() + '_' + idx,
       type: 'image',
-      name: `benchmark_img_${idx + 1}.jpg`,
+      name: 'benchmark_img_' + (idx + 1) + '.jpg',
       dataUrl: url,
-      remoteUrl: url.startsWith('http') ? url : ''
+      remoteUrl: url.indexOf('http') === 0 ? url : ''
     });
   });
-  (bm.videos || []).forEach((url, idx) => {
+  (bm.videos || []).forEach(function (url, idx) {
     editorMedia.push({
       id: 'bm_vid_' + Date.now() + '_' + idx,
       type: 'video',
-      name: `benchmark_vid_${idx + 1}.mp4`,
+      name: 'benchmark_vid_' + (idx + 1) + '.mp4',
       dataUrl: url,
-      remoteUrl: url.startsWith('http') ? url : ''
+      remoteUrl: url.indexOf('http') === 0 ? url : ''
     });
   });
 
   go('editor');
-  const hasSelected = state.accounts.some(a => a.selected);
-  setStep(hasSelected ? 2 : 1);
+  ensureEditorReady();
+  setStep(2);
 
   const banner = document.getElementById('edBenchmarkBanner');
   if (banner) {
     banner.style.display = 'block';
-    document.getElementById('edBenchmarkTitle').textContent = `🔖 ${bm.authorDisplay || bm.handle} 원글 참고 중 (사진 ${bm.images?.length || 0} · 영상 ${bm.videos?.length || 0})`;
+    document.getElementById('edBenchmarkTitle').textContent =
+      '🔖 ' + (bm.authorDisplay || bm.handle) + ' 원글 참고 중 (사진 ' + ((bm.images || []).length) + ' · 영상 ' + ((bm.videos || []).length) + ')';
     document.getElementById('edBenchmarkPreview').textContent = bm.text;
   }
   const titleEl = document.getElementById('edTitle');
@@ -2344,9 +3270,7 @@ function useBenchmarkInEditor(id) {
     const firstLine = (bm.text || '').split('\n')[0].slice(0, 36);
     titleEl.value = firstLine || '벤치마킹 상품';
   }
-  if (!pointEl.value.trim()) {
-    pointEl.value = bm.text;
-  }
+  if (!pointEl.value.trim()) pointEl.value = bm.text;
   renderMediaGrid();
   toast('원글과 사진·영상을 에디터로 불러왔어요!');
 }
@@ -2359,19 +3283,19 @@ function clearActiveBenchmark() {
 }
 
 function benchmarkToPersona(id) {
-  const bm = (state.benchmarks || []).find(b => b.id === id);
+  const bm = (state.benchmarks || []).filter(function (b) { return b.id === id; })[0];
   if (!bm) return;
   go('personas');
   switchPersonaTab('bench');
-  const handleEl = document.getElementById('benchHandle');
-  const samplesEl = document.getElementById('benchSamples');
+  const handleEl = document.getElementById('bmHandle');
+  const samplesEl = document.getElementById('bmSamples');
   if (handleEl) handleEl.value = bm.handle || '';
   if (samplesEl) samplesEl.value = bm.text || '';
   toast('페르소나 만들기 화면에 원글을 채워뒀어요!');
 }
 
 function deleteBenchmark(id) {
-  state.benchmarks = (state.benchmarks || []).filter(b => b.id !== id);
+  state.benchmarks = (state.benchmarks || []).filter(function (b) { return b.id !== id; });
   saveData();
   renderBenchmarks();
   toast('보관함에서 삭제했어요.');
@@ -2379,69 +3303,157 @@ function deleteBenchmark(id) {
 
 function renderBenchmarks() {
   const list = state.benchmarks || [];
-  const q = (document.getElementById('bmSearch')?.value || '').trim().toLowerCase();
-  const filtered = list.filter(b =>
-    !q ||
-    (b.text || '').toLowerCase().includes(q) ||
-    (b.handle || '').toLowerCase().includes(q) ||
-    (b.tag || '').toLowerCase().includes(q)
-  );
+  const q = (document.getElementById('bmSearch') ? document.getElementById('bmSearch').value : '').trim().toLowerCase();
+  const filtered = list.filter(function (b) {
+    return !q ||
+      (b.text || '').toLowerCase().indexOf(q) >= 0 ||
+      (b.handle || '').toLowerCase().indexOf(q) >= 0 ||
+      (b.tag || '').toLowerCase().indexOf(q) >= 0;
+  });
   const cntEl = document.getElementById('bmCount');
   if (cntEl) cntEl.textContent = filtered.length;
   const wrap = document.getElementById('benchmarksList');
   if (!wrap) return;
 
   if (!filtered.length) {
-    wrap.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);padding:34px;">아직 저장된 벤치마킹 글이 없어요.<br>위에서 스레드 링크를 넣고 불러와 보세요!</div>`;
+    wrap.innerHTML = '<div class="card" style="text-align:center;color:var(--muted);padding:34px;">아직 저장된 벤치마킹 글이 없어요.<br>위에서 스레드 링크를 넣고 불러와 보세요!</div>';
     return;
   }
 
-  wrap.innerHTML = filtered.map(b => {
+  wrap.innerHTML = filtered.map(function (b) {
     const imgs = b.images || [];
     const vids = b.videos || [];
-    const mediaHtml = (imgs.length || vids.length) ? `
-      <div class="bm-media-strip">
-        ${vids.map((v, i) => `
-          <div class="bm-media-item">
-            <video src="${esc(v)}" controls playsinline preload="metadata"></video>
-            <span class="bm-badge">🎬 영상 ${i + 1}</span>
-            <a class="bm-dl" href="${esc(v)}" target="_blank" rel="noopener">열기/저장</a>
-          </div>
-        `).join('')}
-        ${imgs.map((img, i) => `
-          <div class="bm-media-item">
-            <a href="${esc(img)}" target="_blank" rel="noopener"><img src="${esc(img)}" alt="" loading="lazy" /></a>
-            <span class="bm-badge">📷 ${i + 1}</span>
-            <a class="bm-dl" href="${esc(img)}" target="_blank" rel="noopener">원본</a>
-          </div>
-        `).join('')}
-      </div>` : '';
+    const a = analyzeBenchmarkText(b.text || '');
+    const mediaHtml = (imgs.length || vids.length) ? (
+      '<div class="bm-media-strip">' +
+        vids.map(function (v, i) {
+          return '<div class="bm-media-item"><video src="' + esc(v) + '" controls playsinline preload="metadata"></video>' +
+            '<span class="bm-badge">🎬 영상 ' + (i + 1) + '</span>' +
+            '<a class="bm-dl" href="' + esc(v) + '" target="_blank" rel="noopener">열기/저장</a></div>';
+        }).join('') +
+        imgs.map(function (img, i) {
+          return '<div class="bm-media-item"><a href="' + esc(img) + '" target="_blank" rel="noopener"><img src="' + esc(img) + '" alt="" loading="lazy" /></a>' +
+            '<span class="bm-badge">📷 ' + (i + 1) + '</span>' +
+            '<a class="bm-dl" href="' + esc(img) + '" target="_blank" rel="noopener">원본</a></div>';
+        }).join('') +
+      '</div>'
+    ) : '';
 
-    return `<div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-        <div>
-          <span style="font-weight:800;font-size:14px;">${esc(b.authorDisplay || b.handle)}</span>
-          <span style="font-size:12px;color:var(--muted);margin-left:6px;">${esc(b.createdAt || '')}</span>
-          ${b.tag ? `<span class="badge badge-mint" style="margin-left:6px;">${esc(b.tag)}</span>` : ''}
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          ${b.url ? `<a class="btn btn-outline" style="padding:4px 9px;font-size:12px;" href="${esc(b.url)}" target="_blank" rel="noopener">원글 보기 ↗</a>` : ''}
-          ${b.url ? `<button class="btn btn-outline" style="padding:4px 9px;font-size:12px;" onclick="refreshBenchmarkMedia('${b.id}')">🔄 미디어 갱신</button>` : ''}
-        </div>
-      </div>
-      <div style="white-space:pre-wrap;font-size:13px;line-height:1.6;background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px 12px;">${esc(b.text)}</div>
-      ${mediaHtml}
-      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
-        <button class="btn btn-primary" onclick="useBenchmarkInEditor('${b.id}')">✨ 내 페르소나로 쓰기</button>
-        <button class="btn btn-outline" onclick="copyText(state.benchmarks.find(x=>x.id==='${b.id}').text, '원글 복사됐어요!')">📋 원글 복사</button>
-        <button class="btn btn-outline" onclick="benchmarkToPersona('${b.id}')">🎭 말투 벤치마킹</button>
-        <button class="btn btn-danger" style="margin-left:auto;padding:7px 11px;" onclick="deleteBenchmark('${b.id}')">삭제</button>
-      </div>
-    </div>`;
+    return '<div class="card">' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+        '<div>' +
+          '<span style="font-weight:800;font-size:14px;">' + esc(b.authorDisplay || b.handle) + '</span>' +
+          '<span style="font-size:12px;color:var(--muted);margin-left:6px;">' + esc(b.createdAt || '') + '</span>' +
+          (b.tag ? '<span class="badge badge-mint" style="margin-left:6px;">' + esc(b.tag) + '</span>' : '') +
+        '</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+          (b.url ? '<a class="btn btn-outline" style="padding:4px 9px;font-size:12px;" href="' + esc(b.url) + '" target="_blank" rel="noopener">원글 보기 ↗</a>' : '') +
+          (b.url ? '<button class="btn btn-outline" style="padding:4px 9px;font-size:12px;" onclick="refreshBenchmarkMedia(\'' + b.id + '\')">🔄 미디어 갱신</button>' : '') +
+        '</div>' +
+      '</div>' +
+      '<div style="white-space:pre-wrap;font-size:13px;line-height:1.6;background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px 12px;">' + esc(b.text) + '</div>' +
+      mediaHtml +
+      '<div class="analysis-row">' +
+        '<span class="badge">📊 ' + a.lines + '줄 · 평균 ' + a.avgLen + '자</span>' +
+        '<span class="badge">😀 이모지 ' + a.emoji + '</span>' +
+        (a.hashtags ? '<span class="badge">#️⃣ 해시태그 ' + a.hashtags + '</span>' : '') +
+        (a.hasPrice ? '<span class="badge badge-blue">💰 가격 언급</span>' : '') +
+        (a.hasCTA ? '<span class="badge badge-purple">👉 CTA 있음</span>' : '') +
+        (a.question ? '<span class="badge badge-warn">❓ 질문형 훅</span>' : '') +
+      '</div>' +
+      '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">' +
+        '<button class="btn btn-primary" onclick="useBenchmarkInEditor(\'' + b.id + '\')">✨ 내 페르소나로 쓰기</button>' +
+        '<button class="btn btn-outline" onclick="copyText(state.benchmarks.find(function(x){return x.id===\'' + b.id + '\'}).text, \'원글 복사됐어요!\')">📋 원글 복사</button>' +
+        '<button class="btn btn-outline" onclick="benchmarkToPersona(\'' + b.id + '\')">🎭 말투 벤치마킹</button>' +
+        '<button class="btn btn-danger" style="margin-left:auto;padding:7px 11px;" onclick="deleteBenchmark(\'' + b.id + '\')">삭제</button>' +
+      '</div>' +
+    '</div>';
   }).join('');
 }
 
+/* ---------- 실시간 탭 ---------- */
+function switchTrendTab(tab) {
+  const tabs = ['keywords', 'news', 'threads'];
+  tabs.forEach(function (t) {
+    const el = document.getElementById('trendTab-' + t);
+    if (el) el.style.display = (t === tab) ? 'block' : 'none';
+    const btn = document.getElementById('trendTabBtn-' + t);
+    if (btn) btn.classList.toggle('active', t === tab);
+  });
+  if (tab === 'keywords' && (!liveState.trends || Date.now() - liveState.trendsAt > 5 * 60000)) loadLiveTrends();
+  if (tab === 'news' && (!liveState.news[liveState.newsSection])) loadLiveNews(liveState.newsSection);
+  if (tab === 'threads') { renderThreadsTabsHint(); }
+}
+
+function renderThreadsTabsHint() {
+  const wrap = document.getElementById('threadsQuickKeywords');
+  if (!wrap) return;
+  const list = (liveState.trends || []).slice(0, 8);
+  if (!list.length) { wrap.innerHTML = ''; return; }
+  wrap.innerHTML = '<span style="font-size:12px;color:var(--muted);margin-right:4px;">지금 뜨는 검색어로 바로:</span>' +
+    list.map(function (k, i) {
+      return '<button class="var-chip" onclick="loadThreadsPopularByIndex(' + i + ')">' + esc(k.keyword) + '</button>';
+    }).join('');
+}
+
+function loadThreadsPopularByIndex(i) {
+  const k = (liveState.trends || [])[i];
+  if (!k) return;
+  loadThreadsPopular(k.keyword, true);
+}
+
+function renderTrendsPage() {
+  switchTrendTab('keywords');
+  loadLiveTrends();
+  renderTrends();
+}
+
+/* ---------- 예약·성과 (보관함) ---------- */
+function savePostStat(id, key, val) {
+  const p = state.posts.filter(function (x) { return x.id === id; })[0];
+  if (!p) return;
+  p.stats = p.stats || {};
+  p.stats[key] = val;
+  saveData();
+}
+
+function downloadPostIcs(id) {
+  const p = state.posts.filter(function (x) { return x.id === id; })[0];
+  if (!p) return;
+  let start = new Date(p.time || Date.now());
+  if (isNaN(start.getTime())) start = new Date();
+  const end = new Date(start.getTime() + 20 * 60000);
+  const fmt = function (d) { return d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z'; };
+  const escIcs = function (s) { return String(s || '').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;'); };
+  const title = '스레드 발행: ' + (p.body || '').split('\n')[0].slice(0, 40);
+  const body = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ToriReaths//KO', 'BEGIN:VEVENT',
+    'UID:' + p.id + '@torireaths', 'DTSTAMP:' + fmt(new Date()),
+    'DTSTART:' + fmt(start), 'DTEND:' + fmt(end),
+    'SUMMARY:' + escIcs(title),
+    'DESCRIPTION:' + escIcs((p.handle || '') + '\n\n' + (p.body || '') + (p.comment ? '\n\n[첫 댓글]\n' + p.comment : '')),
+    'BEGIN:VALARM', 'TRIGGER:-PT10M', 'ACTION:DISPLAY', 'DESCRIPTION:스레드 발행 10분 전', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR'
+  ].join('\r\n');
+  const blob = new Blob([body], { type: 'text/calendar;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'torireaths-' + p.id + '.ics';
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  toast('캘린더 파일을 만들었어요. 열어서 추가해 주세요!');
+}
+
+/* ---------- 라이브 초기화 ---------- */
+function initLive() {
+  renderHomeTrends();
+  if (!liveState.trends) loadLiveTrends();
+}
+
+
 refreshStats();
+initLive();
+
 </script>
 <script>
 if ('serviceWorker' in navigator) {
