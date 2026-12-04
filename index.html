@@ -2446,55 +2446,78 @@ function parseCanonicalFromHtml(html) {
 
 /* 스레드 검색 결과 HTML → 인기글 목록 */
 function parseThreadsSearchHtml(html) {
-  const posts = [];
   const h = String(html || '');
+  const posts = [];
   if (!h) return posts;
-  const blocks = h.split(/(?=<div[^>]*data-pressable-container)/).slice(1);
-  const list = blocks.length ? blocks : [h];
 
-  list.forEach(function (b) {
-    const pm = b.match(/href="\/@([A-Za-z0-9._]+)\/post\/([A-Za-z0-9_-]+)"/);
-    if (!pm) return;
-    const handle = '@' + pm[1];
-    const postId = pm[2];
-    if (posts.some(function (p) { return p.postId === postId; })) return;
+  // 각 글의 "시간 링크"(…/post/ID + <time>)를 기준점으로 삼아 글 단위로 잘라낸다.
+  const anchorRe = /href="\/@([A-Za-z0-9._]+)\/post\/([A-Za-z0-9_-]+)"[^>]*>\s*<time[^>]*\b(?:dateTime|datetime)="([^"]+)"/gi;
+  const marks = [];
+  let m;
+  while ((m = anchorRe.exec(h)) !== null) {
+    marks.push({ handle: '@' + m[1], postId: m[2], date: m[3], start: m.index, end: anchorRe.lastIndex });
+  }
 
-    const dtM = b.match(/<time[^>]*datetime="([^"]+)"/i);
+  const uniq = [];
+  const seenId = {};
+  marks.forEach(function (mk) {
+    if (!seenId[mk.postId]) { seenId[mk.postId] = 1; uniq.push(mk); }
+  });
+
+  if (!uniq.length) {
+    // 기준점을 못 찾으면: 게시글 링크 단위로라도 시도
+    const linkRe = /href="\/@([A-Za-z0-9._]+)\/post\/([A-Za-z0-9_-]+)"/gi;
+    while ((m = linkRe.exec(h)) !== null) {
+      if (seenId[m[2]]) continue;
+      seenId[m[2]] = 1;
+      uniq.push({ handle: '@' + m[1], postId: m[2], date: '', start: m.index, end: linkRe.lastIndex });
+    }
+    uniq.sort(function (a, b) { return a.start - b.start; });
+  }
+
+  for (let i = 0; i < uniq.length; i++) {
+    const cur = uniq[i];
+    const segEnd = (i + 1 < uniq.length) ? uniq[i + 1].start : Math.min(h.length, cur.end + 60000);
+    const seg = h.slice(cur.end, segEnd);
+
     let text = '';
-    const bodyM = b.match(/<div class="xat24cr x1n2onr6 xdj266r"><span[^>]*><span>([\s\S]*?)<\/span>/i);
+    const bodyM = seg.match(/<div class="xat24cr x1n2onr6 xdj266r"><span[^>]*><span>([\s\S]*?)<\/span>/i);
     if (bodyM) text = stripTagsLite(bodyM[1]);
     if (!text) {
-      // 클래스가 바뀌어도 동작하도록: 가장 긴 dir="auto" 본문 후보
       const cands = [];
       const re = /dir="auto"[^>]*>\s*<span>([\s\S]*?)<\/span>/gi;
-      let m;
-      while ((m = re.exec(b)) !== null) cands.push(stripTagsLite(m[1]));
+      let cm;
+      while ((cm = re.exec(seg)) !== null) {
+        const cand = stripTagsLite(cm[1]);
+        if (cand && cand.length > 1) cands.push(cand);
+      }
       cands.sort(function (a, c) { return c.length - a.length; });
       text = cands[0] || '';
     }
+    if (/^Translate$/.test(text)) text = '';
 
     const imgs = [];
     const imgRe = /<img\b[^>]*\bsrc="([^"]+)"/gi;
     let im;
-    while ((im = imgRe.exec(b)) !== null) {
+    while ((im = imgRe.exec(seg)) !== null) {
       if (/profile picture/i.test(im[0])) continue;
       if (isPostImageUrl(im[1])) imgs.push(im[1]);
     }
 
-    const likeM = b.match(/title="Like"[\s\S]{0,1500}?>\s*(\d[\d.,]*\s*[Kk천만]?)\s*</);
-    const replyM = b.match(/title="Comment"[\s\S]{0,1500}?>\s*(\d[\d.,]*\s*[Kk천만]?)\s*</);
+    const likeM = seg.match(/title="Like"[\s\S]{0,1500}?>\s*(\d[\d.,]*\s*[Kk천만]?)\s*</);
+    const replyM = seg.match(/title="Comment"[\s\S]{0,1500}?>\s*(\d[\d.,]*\s*[Kk천만]?)\s*</);
 
     posts.push({
-      handle: handle,
-      postId: postId,
-      url: 'https://www.threads.com/' + handle + '/post/' + postId,
-      date: dtM ? dtM[1] : '',
+      handle: cur.handle,
+      postId: cur.postId,
+      url: 'https://www.threads.com/' + cur.handle + '/post/' + cur.postId,
+      date: cur.date || '',
       text: text,
       images: dedupeMedia(imgs).slice(0, 8),
       likes: likeM ? likeM[1].replace(/\s+/g, '') : '',
       replies: replyM ? replyM[1].replace(/\s+/g, '') : ''
     });
-  });
+  }
   return posts;
 }
 
