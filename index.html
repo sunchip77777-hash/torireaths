@@ -559,7 +559,11 @@
             </div>
             <div class="field">
               <label>제휴 단축 링크</label>
-              <input class="input" id="edLink" placeholder="https://link.coupang.com/... 또는 https://ozip.me/...?af" />
+              <div style="display:flex;gap:6px;">
+                <input class="input" id="edLink" placeholder="https://link.coupang.com/... 또는 https://ozip.me/...?af" style="flex:1;" />
+                <button class="btn btn-outline btn-sm" id="btnAutofill" type="button" style="white-space:nowrap;" onclick="autofillFromLink()">🔍 링크에서 가져오기</button>
+              </div>
+              <div style="font-size:11px;color:var(--muted);">오늘의집·스마트스토어 등은 상품명·가격을 자동으로 읽어요. 쿠팡은 자동 읽기를 막아 두어 직접 입력해야 해요.</div>
             </div>
             <div class="field">
               <label>적용할 댓글 템플릿</label>
@@ -1709,6 +1713,40 @@ function copyAllDrafts() {
     `[${d.handle}]\n${d.body}` + (d.comment ? `\n\n--- 첫 댓글 ---\n${d.comment}` : '')
   ).join('\n\n\n');
   copyText(text, currentDrafts.length + '개 계정 초안을 한번에 복사했어요');
+}
+
+async function autofillFromLink() {
+  const linkEl = document.getElementById('edLink');
+  const url = (linkEl ? linkEl.value : '').trim();
+  if (!/^https?:\/\//i.test(url)) { toast('제휴 링크를 먼저 넣어 주세요'); return; }
+  const btn = document.getElementById('btnAutofill');
+  if (btn) { btn.disabled = true; btn.textContent = '읽는 중…'; }
+  try {
+    const r = await fetchWithTimeout('https://api.microlink.io?url=' + encodeURIComponent(url), {}, 20000);
+    const j = await r.json();
+    const d = (j && j.data) || {};
+    const title = String(d.title || '').trim();
+    const desc = String(d.description || '').trim();
+    if (!j || j.status !== 'success' || !title) throw new Error('이 링크에서는 상품 정보를 못 읽었어요');
+    if (/access denied|sorry!|captcha|차단|잠시 후 다시/i.test(title + ' ' + desc)) {
+      throw new Error('이 사이트는 자동 읽기를 막아요. 제품명을 직접 넣어 주세요');
+    }
+    const cleanTitle = title.replace(/\s*[-|｜:]\s*(쿠팡|오늘의집|네이버|스마트스토어|G마켓|11번가|SSG)\s*$/i, '').trim();
+    document.getElementById('edTitle').value = cleanTitle.slice(0, 60);
+    const priceM = desc.match(/([\d,]{3,})\s*원/);
+    const offM = desc.match(/(\d{1,2})\s*%/);
+    if (priceM) {
+      document.getElementById('edSalePrice').value = priceM[1] + '원' + (offM ? ' (' + offM[1] + '%↓)' : '');
+    }
+    if (!document.getElementById('edPoint').value.trim() && desc) {
+      document.getElementById('edPoint').value = desc.slice(0, 200);
+    }
+    toast('상품명' + (priceM ? '·가격을 채웠어요' : '을 채웠어요'));
+  } catch (e) {
+    toast(e.message || '가져오기 실패');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🔍 링크에서 가져오기'; }
+  }
 }
 
 function localIsoMinute(d) {
