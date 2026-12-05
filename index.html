@@ -534,9 +534,11 @@
             </div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px;">
-            <button class="btn btn-outline btn-sm" type="button" id="edPartnerBtn" onclick="openPartnerSite()">🛒 내 링크로 다시 발급 ↗</button>
+            <button class="btn btn-primary btn-sm" type="button" id="edAutoLinkBtn" onclick="autoIssueForActiveProduct()">⚡ 내 링크 자동 발급</button>
+            <button class="btn btn-outline btn-sm" type="button" id="edPartnerBtn" onclick="openPartnerSite()">🛒 파트너스 열기 ↗</button>
             <button class="btn btn-outline btn-sm" type="button" onclick="copyActiveProductName()">📋 상품명 복사</button>
           </div>
+          <div id="edProductLinkStatus" style="font-size:11px;margin-top:7px;line-height:1.5;"></div>
           <div id="edProductWarn" style="font-size:11px;color:#b45309;margin-top:8px;line-height:1.5;">원작자 링크를 그대로 쓰면 수수료가 원작자에게 가요. 파트너스에서 <b>같은 상품</b>으로 내 링크를 다시 발급해 주세요.</div>
           <label style="display:flex;gap:8px;align-items:flex-start;margin-top:9px;font-size:12px;cursor:pointer;">
             <input type="checkbox" id="edBodyDisclosure" checked style="margin-top:2px;" />
@@ -1061,6 +1063,35 @@
           </div>
         </div>
       </div>
+
+      <div class="card" style="margin-top:16px;">
+        <h2 style="font-size:16px;font-weight:800;margin-bottom:6px;">쿠팡 파트너스 API (선택) · 내 링크 자동 발급</h2>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">키를 넣으면 벤치마킹 카드에서 <b>원문과 같은 상품</b>을 내 파트너스 링크로 자동 발급해요. 키는 이 아이폰 브라우저(localStorage)에만 저장되고 리포지토리·서버로 보내지 않습니다.</p>
+        <div class="grid-2">
+          <div class="field">
+            <label>Access Key</label>
+            <input class="input" id="setCoupangAccessKey" placeholder="쿠팡 파트너스에서 발급받은 Access Key" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label>Secret Key</label>
+            <input type="password" class="input" id="setCoupangSecretKey" placeholder="Secret Key (저장 후에는 다시 보이지 않아요)" autocomplete="off" />
+          </div>
+        </div>
+        <div class="field">
+          <label>사용할 채널 · 서브ID <span class="badge">선택</span></label>
+          <input class="input" id="setCoupangChannel" placeholder="예: torireaths (비워두면 기본 채널)" autocomplete="off" />
+        </div>
+        <div id="coupangKeyStatus" style="font-size:12px;color:var(--muted);margin:6px 0 10px;"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="saveCoupangSettings()">저장하기</button>
+          <button class="btn btn-outline" onclick="clearCoupangSettings()">키 삭제</button>
+        </div>
+        <div style="margin-top:14px;font-size:12px;line-height:1.7;background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px 12px;">
+          <b>키 발급 경로</b><br>
+          쿠팡 파트너스 로그인 → 상단 <b>추가 기능</b> → <b>파트너스 API</b> → Access Key · Secret Key 확인<br>
+          <span style="color:var(--muted);">자동 발급이 브라우저 보안 정책(CORS)으로 막히면 앱이 자동으로 수동 흐름(상품번호·상품명 복사 + 파트너스 링크 생성 열기)으로 바꿔 안내해요.</span>
+        </div>
+      </div>
     </section>
   </main>
 </div>
@@ -1088,6 +1119,7 @@ const DISCLAIMERS = {
 
 const DEFAULT_DATA = {
   geminiKey: '',
+  coupang: { accessKey: '', secretKey: '', channel: '' },
   linkPreview: false,
   accounts: [],
   personas: [
@@ -1232,7 +1264,7 @@ function go(page) {
   if (page === 'comments') renderTemplates();
   if (page === 'trends') renderTrendsPage();
   if (page === 'pricecard') renderPriceCardInit();
-  if (page === 'settings') document.getElementById('setGeminiKey').value = state.geminiKey || '';
+  if (page === 'settings') { document.getElementById('setGeminiKey').value = state.geminiKey || ''; renderCoupangSettings(); }
 }
 
 function refreshStats() {
@@ -1637,9 +1669,10 @@ function appendProductFooter(body, link, platform) {
   if (discEl && !discEl.checked) return body;
   const disclaimer = DISCLAIMERS[platform] || DISCLAIMERS.coupang;
   if (!disclaimer) return body;
-  return body + (link
-    ? '\n\n' + disclaimer
-    : '\n\n🔗 상품 링크: [내 제휴 링크를 여기에 붙여넣기]\n' + disclaimer);
+  const myLink = (link || activeBenchmarkProduct.myLink || '').trim();
+  return body + (myLink
+    ? '\n\n🔗 상품 링크: ' + myLink + '\n' + disclaimer
+    : '\n\n🔗 상품 링크: [내 제휴 링크 없음 — 발급 필요]\n' + disclaimer);
 }
 
 async function callGemini(persona, title, point, origPrice, salePrice, useEmoji, mediaList, context) {
@@ -2351,6 +2384,58 @@ function downloadPriceCard() {
 function saveSettings() {
   state.geminiKey = document.getElementById('setGeminiKey').value.trim();
   saveData(); toast('설정이 저장됐어요!');
+}
+
+/* ---------- 쿠팡 파트너스 API 설정 ---------- */
+function maskKey(v) {
+  const s = String(v || '');
+  if (!s) return '';
+  return s.slice(0, 4) + '••••••';
+}
+
+function renderCoupangSettings() {
+  state.coupang = state.coupang || { accessKey: '', secretKey: '', channel: '' };
+  const a = document.getElementById('setCoupangAccessKey');
+  const s = document.getElementById('setCoupangSecretKey');
+  const c = document.getElementById('setCoupangChannel');
+  if (a) a.value = state.coupang.accessKey ? maskKey(state.coupang.accessKey) : '';
+  if (s) s.value = '';
+  if (c) c.value = state.coupang.channel || '';
+  const st = document.getElementById('coupangKeyStatus');
+  if (!st) return;
+  if (state.coupang.accessKey && state.coupang.secretKey) {
+    st.innerHTML = '✅ 저장됨 · Access Key <b>' + esc(maskKey(state.coupang.accessKey)) + '</b>' +
+      (state.coupang.channel ? ' · 서브ID <b>' + esc(state.coupang.channel) + '</b>' : '') +
+      ' <span style="color:#059669;">(Secret Key는 화면에 표시하지 않아요)</span>';
+  } else {
+    st.textContent = '아직 키를 넣지 않았어요 · 키가 없어도 대체 흐름(수동 발급 안내)으로 쓸 수 있어요.';
+  }
+}
+
+function saveCoupangSettings() {
+  state.coupang = state.coupang || { accessKey: '', secretKey: '', channel: '' };
+  const aEl = document.getElementById('setCoupangAccessKey');
+  const sEl = document.getElementById('setCoupangSecretKey');
+  const cEl = document.getElementById('setCoupangChannel');
+  const aRaw = aEl ? aEl.value.trim() : '';
+  const sRaw = sEl ? sEl.value.trim() : '';
+  const masked = state.coupang.accessKey ? maskKey(state.coupang.accessKey) : '';
+  if (aRaw && aRaw !== masked) state.coupang.accessKey = aRaw;
+  if (sRaw) state.coupang.secretKey = sRaw;
+  state.coupang.channel = cEl ? cEl.value.trim() : '';
+  saveData();
+  renderCoupangSettings();
+  toast(state.coupang.accessKey && state.coupang.secretKey
+    ? '파트너스 API 키를 저장했어요 (이 브라우저에만)'
+    : '저장했어요 · Access Key와 Secret Key를 모두 넣어 주세요');
+}
+
+function clearCoupangSettings() {
+  if (!confirm('저장된 쿠팡 파트너스 API 키를 지울까요?')) return;
+  state.coupang = { accessKey: '', secretKey: '', channel: '' };
+  saveData();
+  renderCoupangSettings();
+  toast('파트너스 API 키를 지웠어요');
 }
 function exportBackup() {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
@@ -3640,8 +3725,158 @@ async function refreshBenchmarkMedia(id) {
   }
 }
 
+/* ---------- 쿠팡 파트너스 Open API — 내 링크 자동 발급 (v6) ---------- */
+const COUPANG_API_PATH = '/v2/providers/affiliate_open_api/apis/openapi/v1/deeplink';
+const COUPANG_PARTNER_LINK_PAGE = 'https://partners.coupang.com/#affiliate/ws/link';
+
+function bufferToHex(buf) {
+  return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+}
+
+/* CEA 서명용 GMT datetime: yyMMdd'T'HHmmss'Z' */
+function coupangSignedDate(d) {
+  const p = function (n) { return String(n).padStart(2, '0'); };
+  return String(d.getUTCFullYear()).slice(-2) + p(d.getUTCMonth() + 1) + p(d.getUTCDate()) +
+    'T' + p(d.getUTCHours()) + p(d.getUTCMinutes()) + p(d.getUTCSeconds()) + 'Z';
+}
+
+async function coupangAuthorization(method, path, query) {
+  const cfg = state.coupang || {};
+  if (!cfg.accessKey || !cfg.secretKey) throw new Error('파트너스 API 키가 없어요');
+  if (!(window.crypto && crypto.subtle)) throw new Error('이 브라우저에서는 서명을 만들 수 없어요(https 필요)');
+  const datetime = coupangSignedDate(new Date());
+  const message = datetime + method + path + (query || '');
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(cfg.secretKey), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(message));
+  return 'CEA algorithm=HmacSHA256, access-key=' + cfg.accessKey + ', signed-date=' + datetime + ', signature=' + bufferToHex(sig);
+}
+
+async function issueCoupangDeeplink(productUrl) {
+  const auth = await coupangAuthorization('POST', COUPANG_API_PATH, '');
+  const body = { coupangUrls: [productUrl] };
+  const sub = ((state.coupang && state.coupang.channel) || '').trim();
+  if (sub) body.subId = sub;
+  const res = await fetchWithTimeout('https://api-gateway.coupang.com' + COUPANG_API_PATH, {
+    method: 'POST',
+    headers: { 'Authorization': auth, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  }, 15000);
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch (e) {}
+  if (!res.ok) throw new Error((json && (json.message || json.code)) || ('HTTP ' + res.status));
+  const first = json && json.data && json.data[0];
+  const short = first && (first.shortenUrl || first.shortUrl);
+  if (!short) throw new Error((json && json.message) || '응답에 링크가 없어요');
+  return short;
+}
+
+function coupangTargetUrl(p) {
+  if (!p) return '';
+  if (p.productUrl) return p.productUrl;
+  if (p.productId) return 'https://www.coupang.com/vp/products/' + p.productId + (p.itemId ? '?itemId=' + p.itemId : '');
+  return p.sourceUrl || '';
+}
+
+function partnerRequestText(p) {
+  return '토리에 링크 요청\n' +
+    '· 상품명: ' + (p.name || '(상품명 없음)') + '\n' +
+    '· 상품번호: ' + (p.productId || '-') + (p.itemId ? ' / 옵션 ' + p.itemId : '') + '\n' +
+    '· 상품 주소: ' + (coupangTargetUrl(p) || '-');
+}
+
+function copyPartnerRequestText(id) {
+  const bm = (state.benchmarks || []).filter(function (b) { return b.id === id; })[0];
+  if (!bm || !bm.product) return;
+  copyText(partnerRequestText(bm.product), '상품명·상품번호와 요청 문구를 복사했어요');
+}
+
+function showManualLinkFlow(id) {
+  const bm = (state.benchmarks || []).filter(function (b) { return b.id === id; })[0];
+  if (!bm || !bm.product) return;
+  bm.product.manualOpen = true;
+  bm.product.myLinkState = 'manual';
+  saveData(); renderBenchmarks();
+}
+
+function toggleManualLink(id) {
+  const bm = (state.benchmarks || []).filter(function (b) { return b.id === id; })[0];
+  if (!bm || !bm.product) return;
+  bm.product.manualOpen = !bm.product.manualOpen;
+  saveData(); renderBenchmarks();
+}
+
+async function autoIssueMyLink(id) {
+  const bm = (state.benchmarks || []).filter(function (b) { return b.id === id; })[0];
+  const p = bm && bm.product;
+  if (!p) { toast('이 항목에는 상품 정보가 없어요'); return; }
+  if (p.platform !== 'coupang') { toast('쿠팡 상품에서만 자동 발급할 수 있어요'); return; }
+  const target = coupangTargetUrl(p);
+  if (!target) { toast('상품 주소가 없어 발급할 수 없어요'); showManualLinkFlow(id); return; }
+  const cfg = state.coupang || {};
+  if (!cfg.accessKey || !cfg.secretKey) {
+    p.myLinkState = 'manual';
+    p.linkNote = '파트너스 API 키가 없어 수동 발급으로 안내해요';
+    showManualLinkFlow(id);
+    toast('설정에서 API 키를 넣으면 자동 발급돼요 · 지금은 수동 흐름이에요');
+    return;
+  }
+  toast('쿠팡 파트너스 API로 내 링크를 발급하는 중...');
+  try {
+    const short = await issueCoupangDeeplink(target);
+    p.myLink = short;
+    p.myLinkSource = 'api';
+    p.myLinkAt = new Date().toLocaleString('ko-KR');
+    p.linkNote = '';
+    p.manualOpen = false;
+    p.myLinkState = 'auto';
+    saveData(); renderBenchmarks();
+    toast('내 제휴 링크를 자동 발급했어요!');
+  } catch (e) {
+    p.myLinkState = 'manual';
+    p.autoLinkError = e.message || '알 수 없는 오류';
+    p.linkNote = '자동 발급 실패 — 수동 발급으로 안내해요 (' + (e.message || '오류') + ')';
+    p.manualOpen = true;
+    saveData(); renderBenchmarks();
+    toast('자동 발급이 막혀 수동 흐름을 열었어요 · 아래 안내를 따라 주세요');
+  }
+}
+
+async function autoIssueForActiveProduct() {
+  const p = activeBenchmarkProduct;
+  if (!p) return;
+  if (p.platform !== 'coupang') { toast('쿠팡 상품에서만 자동 발급할 수 있어요'); return; }
+  const cfg = state.coupang || {};
+  if (!cfg.accessKey || !cfg.secretKey) {
+    toast('설정 화면에서 파트너스 API 키를 먼저 넣어 주세요');
+    go('settings');
+    return;
+  }
+  const target = coupangTargetUrl(p);
+  toast('내 링크를 발급하는 중...');
+  try {
+    const short = await issueCoupangDeeplink(target);
+    p.myLink = short;
+    p.myLinkSource = 'api';
+    p.myLinkAt = new Date().toLocaleString('ko-KR');
+    p.manualOpen = false;
+    p.myLinkState = 'auto';
+    const linkEl = document.getElementById('edLink');
+    if (linkEl) linkEl.value = short;
+    saveData(); renderEditorProductHelper(); renderBenchmarks();
+    toast('내 제휴 링크를 발급해 링크 칸에 넣었어요');
+  } catch (e) {
+    p.myLinkState = 'manual';
+    p.autoLinkError = e.message || '';
+    p.manualOpen = true;
+    saveData(); renderEditorProductHelper(); renderBenchmarks();
+    toast('자동 발급이 막혔어요 · 보관함 카드의 수동 안내를 확인해 주세요');
+  }
+}
+
 function openPartnerSite() {
-  window.open('https://partners.coupang.com/', '_blank', 'noopener');
+  window.open(COUPANG_PARTNER_LINK_PAGE, '_blank', 'noopener');
 }
 
 function copyBenchmarkProductName(id) {
@@ -3711,18 +3946,35 @@ function benchmarkProductHtml(b) {
   const warnHtml = !isPartner ? '' : '<span class="bm-warn">' + (p.platform === 'coupang'
     ? '원작자 링크예요. 그대로 쓰면 수수료가 원작자에게 가요 — 파트너스에서 같은 상품으로 내 링크를 다시 발급해 주세요.'
     : '원작자 링크예요. 그대로 쓰면 수수료가 원작자에게 가요 — 그 플랫폼 제휴 센터에서 같은 상품으로 내 링크를 다시 발급해 주세요.') + '</span>';
+  const linkBadge = p.myLink
+    ? '<span class="badge badge-mint">내 링크 ✓ ' + (p.myLinkSource === 'api' ? '자동 발급' : '직접 입력') + '</span>'
+    : '<span class="badge badge-warn">내 링크 없음</span>';
+  const manualHtml = p.manualOpen ? (
+    '<div style="margin-top:9px;border:1px dashed #fca5a5;background:#fff7f7;border-radius:10px;padding:10px;">' +
+      '<div style="font-size:12px;font-weight:800;color:#b91c1c;">🔧 수동 발급 순서</div>' +
+      '<div style="font-size:11.5px;line-height:1.6;margin-top:4px;color:#7f1d1d;">1) 아래 버튼으로 파트너스 링크 생성 페이지를 열고 2) 상품명이나 상품번호를 붙여넣어 검색한 뒤 3) 발급된 내 링크를 아래 칸에 붙여넣어 주세요.</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
+        '<a class="btn btn-primary btn-sm" href="' + COUPANG_PARTNER_LINK_PAGE + '" target="_blank" rel="noopener">파트너스 링크 생성 열기 ↗</a>' +
+        '<button class="btn btn-outline btn-sm" onclick="copyPartnerRequestText(\'' + b.id + '\')">📋 상품명·번호 복사</button>' +
+      '</div>' +
+      '<div style="font-size:10.5px;color:#9ca3af;margin-top:8px;white-space:pre-wrap;background:#fff;border:1px solid #fee2e2;border-radius:8px;padding:8px;">' + esc(partnerRequestText(p)) + '</div>' +
+    '</div>'
+  ) : '';
 
   return '<div class="bm-product">' + thumb +
     '<div class="bm-product-main">' +
-      '<div class="bm-product-name">' + esc(p.name || '(상품명 자동 추출 실패 · 직접 입력)') + '</div>' +
+      '<div class="bm-product-name">' + esc(p.name || '(상품명 자동 추출 실패 · 직접 입력)') + ' ' + linkBadge + '</div>' +
       '<div class="bm-product-meta">' + esc(metaBits.join(' · ')) + '</div>' +
       '<div class="bm-product-actions">' +
         '<a class="btn btn-outline btn-sm" href="' + esc(p.sourceUrl) + '" target="_blank" rel="noopener">원문 상품 링크 ↗</a>' +
         (p.productUrl ? '<a class="btn btn-outline btn-sm" href="' + esc(p.productUrl) + '" target="_blank" rel="noopener">상품 페이지 ↗</a>' : '') +
-        (p.platform === 'coupang' ? '<button class="btn btn-primary btn-sm" onclick="openPartnerSite()">🛒 내 링크로 다시 발급 ↗</button>' : '') +
+        (p.platform === 'coupang' ? '<button class="btn btn-primary btn-sm" onclick="autoIssueMyLink(\'' + b.id + '\')">⚡ 내 링크 자동 발급</button>' : '') +
+        (p.platform === 'coupang' ? '<a class="btn btn-outline btn-sm" href="' + COUPANG_PARTNER_LINK_PAGE + '" target="_blank" rel="noopener">파트너스 열기 ↗</a>' : '') +
         '<button class="btn btn-outline btn-sm" onclick="copyBenchmarkProductName(\'' + b.id + '\')">📋 상품명 복사</button>' +
       '</div>' +
       warnHtml +
+      (p.linkNote ? '<div style="font-size:11px;color:#b91c1c;margin-top:6px;">' + esc(p.linkNote) + '</div>' : '') +
+      manualHtml +
       '<div class="bm-mylink">' +
         '<input id="bmMyLink_' + b.id + '" value="' + esc(p.myLink || '') + '" placeholder="내 제휴 링크 붙여넣기 (파트너스에서 발급)" onchange="saveBenchmarkMyLink(\'' + b.id + '\', this.value)" />' +
         '<button class="btn btn-outline btn-sm" onclick="copyBenchmarkMyLink(\'' + b.id + '\')">복사</button>' +
@@ -3815,6 +4067,16 @@ function renderEditorProductHelper() {
   if (nameEl) nameEl.textContent = p.name || '(상품명 자동 추출 실패) — 직접 넣어 주세요';
   const partnerBtn = document.getElementById('edPartnerBtn');
   if (partnerBtn) partnerBtn.style.display = (p.platform === 'coupang') ? 'inline-flex' : 'none';
+  const autoBtn = document.getElementById('edAutoLinkBtn');
+  if (autoBtn) autoBtn.style.display = (p.platform === 'coupang') ? 'inline-flex' : 'none';
+  const linkStat = document.getElementById('edProductLinkStatus');
+  if (linkStat) {
+    if (p.myLink) {
+      linkStat.innerHTML = '<span style="color:#047857;font-weight:700;">✅ 내 제휴 링크 있음 (' + (p.myLinkSource === 'api' ? '자동 발급' : '직접 입력') + ')</span> — 본문에 내 링크가 들어갑니다.';
+    } else {
+      linkStat.innerHTML = '<span style="color:#b45309;font-weight:700;">⚠️ 내 제휴 링크 없음</span> — 자동 발급하거나 파트너스에서 받은 내 링크를 링크 칸에 넣어 주세요. 원작자 링크는 쓰지 않아요.';
+    }
+  }
   const warnEl = document.getElementById('edProductWarn');
   if (warnEl) {
     const isPartner = ['coupang', 'toss', 'ohouse', 'gmarket'].indexOf(p.platform) >= 0;
