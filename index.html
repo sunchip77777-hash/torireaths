@@ -4205,8 +4205,7 @@ function useBenchmarkInEditor(id) {
     if (pp.price) document.getElementById('edSalePrice').value = pp.price;
     const linkEl = document.getElementById('edLink');
     if (linkEl) linkEl.value = pp.myLink || '';
-    const discEl = document.getElementById('edBodyDisclosure');
-    if (discEl) discEl.checked = true;
+    // v6.1: 본문 공정위 문구는 기본 꺼짐 — 벤치마킹을 불러와도 사용자가 켠 상태만 유지한다
   }
 
   editorSource = 'benchmark';
