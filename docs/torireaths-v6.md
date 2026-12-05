@@ -51,7 +51,17 @@
 | `@dbdib.dibib/post/DgjCMqkAPxl` | 링크 없음 → `none` |
 | `@ttoota.a/post/Dgi9XteEy7K` | 링크 없음 → `none` |
 
-- 아이폰 사파리 크기(390×844)에서 보관함 저장 → 상품 카드 → '내 페르소나로 쓰기' → 초안 생성까지 라이브 페이지에서 확인.
+- 라이브 페이지에서 보관함 저장 → 상품 카드 → '내 페르소나로 쓰기' → 초안 생성까지 확인(데스크톱 크롬 1920×993, 카드 폭을 390px로 줄여 모바일 폭에서도 겹치지 않는 것 확인).
+
+라이브(https://sunchip77777-hash.github.io/torireaths/?v=6)에서 2026-12-05 12:16~12:18 KST에 확인한 것:
+
+- `https://www.threads.com/share/_-AFTXQrP` 저장 → **짧은 공유 링크가 `@joyjoyjjoy/post/DghAkbIIGEg`로 풀리고**, 상태줄 "첫 답글에서 상품 링크를 찾았어요". 카드에 상품명·`상품 9746502932 · 옵션 29178520927 · 작성자 첫 답글`·원문 상품 링크·상품 페이지·발급 버튼·내 링크 입력칸 표시.
+- 썸네일이 `https://thumbnail.coupangcdn.com/thumbnails/remote/640x640ex/image/vendor_inventory/4e35/…jpg`로 저장되어 640px 원본이 그대로 로드됨.
+- `@dbdib.dibib/post/DgjCMqkAPxl` 저장 → "원문에 상품 링크는 없었어요", 카드에 `🔍 원문에 상품 링크 없음` + `🔗 다시 찾기`.
+- 카드의 '내 제휴 링크'에 테스트 링크를 넣고 blur → "내 제휴 링크를 저장했어요", '내 페르소나로 쓰기' 때 에디터 제휴 단축 링크 칸에 그 링크가 자동 입력됨.
+- 초안 생성: 내 링크가 없을 때 본문 하단이 `🔗 상품 링크: [내 제휴 링크를 여기에 붙여넣기]` + 공정위 문구, 내 링크가 있을 때는 공정위 문구만 들어가고 링크는 첫 댓글에 들어감.
+- 인기검색어 탭이 정상 로드(구글 트렌드 10개) — v5 실시간 피드 회귀 없음.
+- 스크린샷: `docs/torireaths-v6/torireaths-v6-productcard-2026-12-05-121701.png`, `docs/torireaths-v6/torireaths-v6-editor-helper-2026-12-05-121807.png`, `docs/torireaths-v6/torireaths-v6-draft-footer-2026-12-05-121758.png` (작업공간 기준)
 - 기존 기능 회귀: 공유 단축 링크 풀기, 사진·영상 추출, 인기검색어/뉴스/인기글, 본문+댓글 복사, 페르소나 인라인 수정, 제휴 상품명 자동 채우기는 코드 경로를 바꾸지 않았다(초안 생성부에 하단 문구만 추가).
 
 ## 배포
