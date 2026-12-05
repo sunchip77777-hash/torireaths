@@ -82,7 +82,12 @@
 - 설정에서 더미 키(`TESTACCESS1234` / `TESTSECRET5678` / 서브ID `torireaths`) 저장 → `TEST••••••`로 마스킹되고 Secret 칸은 비워짐(다시 보이지 않음).
 - 그 키로 `⚡ 내 링크 자동 발급` → `자동 발급 실패 — 수동 발급으로 안내해요 (Failed to fetch)` + `🔧 수동 발급 순서` 패널(파트너스 링크 생성 열기 / 상품명·번호 복사 / `토리에 링크 요청` 문구) 자동 표시.
 - 내 링크가 있을 때 초안 본문 하단이 `🔗 상품 링크: https://link.coupang.com/a/testMyLink123` + 공정위 문구로 나오고, 첫 댓글에도 같은 링크·문구가 들어감.
-- 스크린샷: `docs/torireaths-v6/torireaths-v6-productcard-2026-12-05-121701.png`, `docs/torireaths-v6/torireaths-v6-editor-helper-2026-12-05-121807.png`, `docs/torireaths-v6/torireaths-v6-draft-footer-2026-12-05-121758.png` (작업공간 기준)
+스크린샷(작업공간 `docs/torireaths-v6/`):
+- `torireaths-v6-card-with-auto-2026-12-05-123036.png` — 보관함 상품 카드(내 링크 없음 배지·자동 발급 버튼·수동 안내)
+- `torireaths-v6-manual-fallback-2026-12-05-122758.png` — CORS 실패 후 자동으로 열린 수동 발급 패널
+- `torireaths-v6-coupang-settings-2026-12-05-123024.png` — 설정 화면(키 마스킹·발급 경로 안내)
+- `torireaths-v6-editor-helper-2026-12-05-123120.png` — 에디터 상품 도우미(내 링크 없음 상태·자동 발급)
+- `torireaths-v6-card-narrow-2026-12-05-123109.png` — 카드 폭 348px(아이폰)에서 줄바꿈 확인
 - 기존 기능 회귀: 공유 단축 링크 풀기, 사진·영상 추출, 인기검색어/뉴스/인기글, 본문+댓글 복사, 페르소나 인라인 수정, 제휴 상품명 자동 채우기는 코드 경로를 바꾸지 않았다(초안 생성부에 하단 문구만 추가).
 
 ## 배포
