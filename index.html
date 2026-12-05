@@ -4041,7 +4041,7 @@ function useBenchmarkInEditor(id) {
     if (pp.name) titleEl.value = pp.name.slice(0, 80);
     if (pp.price) document.getElementById('edSalePrice').value = pp.price;
     const linkEl = document.getElementById('edLink');
-    if (linkEl && !linkEl.value.trim() && pp.myLink) linkEl.value = pp.myLink;
+    if (linkEl) linkEl.value = pp.myLink || '';
     const discEl = document.getElementById('edBodyDisclosure');
     if (discEl) discEl.checked = true;
   }
