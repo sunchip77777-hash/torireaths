@@ -68,5 +68,5 @@
 
 ## 배포
 - `sw.js` 캐시 버전 `torireaths-v6` (업데이트 시 자동 새로고침은 v4에서 넣은 로직 그대로)
-- `main`·`gh-pages` 커밋 `db4abaa`, 태그 `torireaths-v6`
+- `main`·`gh-pages` 브랜치와 태그 `torireaths-v6` (기능 코드 커밋 `db4abaa`, 이후 문서 커밋 포함)
 - 아이폰: 사파리에서 https://sunchip77777-hash.github.io/torireaths/?v=6 를 새로고침 → 홈 화면 앱 완전 종료 후 다시 열기
