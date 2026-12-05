@@ -3872,10 +3872,18 @@ async function proxyFetchOnce(method, base, params, ms) {
   let data = null;
   try { data = JSON.parse(text); } catch (e) { data = null; }
   if (data && data.ok && data.shortenUrl) return data;
-  const code = (data && data.error) || '';
-  const err = new Error(proxyReasonText(code));
-  err.proxyCode = code || ('http_' + res.status);
+  if (data && typeof data === 'object') {
+    const code = data.error || '';
+    const err = new Error(proxyReasonText(code));
+    err.proxyCode = code || 'no_result';
+    err.proxyHttpStatus = res.status;
+    err.fromProxy = true;   // 서버가 준 답 — 네트워크 오류보다 우선해서 보여 준다
+    throw err;
+  }
+  const err = new Error('중계 응답 오류');
+  err.proxyCode = 'http_' + res.status;
   err.proxyHttpStatus = res.status;
+  err.fromProxy = false;
   throw err;
 }
 
@@ -3889,18 +3897,21 @@ async function issueViaProxy(p) {
   const itemId = String(p.itemId || '').replace(/[^0-9]/g, '');
   if (itemId) params.itemId = itemId;
   if (!params.productId) throw new Error('상품번호가 없어요');
+  let firstErr = null;
   let lastErr = null;
   try {
     return await proxyFetchOnce('GET', base, params, PROXY_GET_MS);
   } catch (e) {
-    lastErr = e;
+    firstErr = e;
   }
   try {
     return await proxyFetchOnce('POST', base, params, PROXY_POST_MS);
   } catch (e) {
     lastErr = e;
   }
-  throw lastErr;
+  if (lastErr && lastErr.fromProxy) throw lastErr;
+  if (firstErr && firstErr.fromProxy) throw firstErr;
+  throw lastErr || firstErr;
 }
 
 /* 중계 주소가 있으면 중계 → (없으면) 직접 API */
