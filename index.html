@@ -534,10 +534,10 @@
             </div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px;">
-            <button class="btn btn-outline btn-sm" type="button" onclick="openPartnerSite()">🛒 내 링크로 다시 발급 ↗</button>
+            <button class="btn btn-outline btn-sm" type="button" id="edPartnerBtn" onclick="openPartnerSite()">🛒 내 링크로 다시 발급 ↗</button>
             <button class="btn btn-outline btn-sm" type="button" onclick="copyActiveProductName()">📋 상품명 복사</button>
           </div>
-          <div style="font-size:11px;color:#b45309;margin-top:8px;line-height:1.5;">원작자 링크를 그대로 쓰면 수수료가 원작자에게 가요. 파트너스에서 <b>같은 상품</b>으로 내 링크를 다시 발급해 주세요.</div>
+          <div id="edProductWarn" style="font-size:11px;color:#b45309;margin-top:8px;line-height:1.5;">원작자 링크를 그대로 쓰면 수수료가 원작자에게 가요. 파트너스에서 <b>같은 상품</b>으로 내 링크를 다시 발급해 주세요.</div>
           <label style="display:flex;gap:8px;align-items:flex-start;margin-top:9px;font-size:12px;cursor:pointer;">
             <input type="checkbox" id="edBodyDisclosure" checked style="margin-top:2px;" />
             <span>본문 하단에 <b>공정위 문구</b>와 <b>내 제휴 링크 자리</b>를 넣어요</span>
@@ -3703,10 +3703,14 @@ function benchmarkProductHtml(b) {
   }
 
   const thumb = p.image ? '<div class="bm-product-thumb"><img src="' + esc(p.image) + '" alt="" loading="lazy" /></div>' : '';
+  const isPartner = ['coupang', 'toss', 'ohouse', 'gmarket'].indexOf(p.platform) >= 0;
   const fromLabel = p.from === 'body' ? '원문 본문 링크' : (p.from === 'pinned' ? '작성자 고정 답글' : '작성자 첫 답글');
   const metaBits = [p.price || '가격은 링크에서 확인'];
   if (p.productId) metaBits.push('상품 ' + p.productId + (p.itemId ? ' · 옵션 ' + p.itemId : ''));
   metaBits.push(fromLabel);
+  const warnHtml = !isPartner ? '' : '<span class="bm-warn">' + (p.platform === 'coupang'
+    ? '원작자 링크예요. 그대로 쓰면 수수료가 원작자에게 가요 — 파트너스에서 같은 상품으로 내 링크를 다시 발급해 주세요.'
+    : '원작자 링크예요. 그대로 쓰면 수수료가 원작자에게 가요 — 그 플랫폼 제휴 센터에서 같은 상품으로 내 링크를 다시 발급해 주세요.') + '</span>';
 
   return '<div class="bm-product">' + thumb +
     '<div class="bm-product-main">' +
@@ -3715,10 +3719,10 @@ function benchmarkProductHtml(b) {
       '<div class="bm-product-actions">' +
         '<a class="btn btn-outline btn-sm" href="' + esc(p.sourceUrl) + '" target="_blank" rel="noopener">원문 상품 링크 ↗</a>' +
         (p.productUrl ? '<a class="btn btn-outline btn-sm" href="' + esc(p.productUrl) + '" target="_blank" rel="noopener">상품 페이지 ↗</a>' : '') +
-        '<button class="btn btn-primary btn-sm" onclick="openPartnerSite()">🛒 내 링크로 다시 발급 ↗</button>' +
+        (p.platform === 'coupang' ? '<button class="btn btn-primary btn-sm" onclick="openPartnerSite()">🛒 내 링크로 다시 발급 ↗</button>' : '') +
         '<button class="btn btn-outline btn-sm" onclick="copyBenchmarkProductName(\'' + b.id + '\')">📋 상품명 복사</button>' +
       '</div>' +
-      '<span class="bm-warn">원작자 링크예요. 그대로 쓰면 수수료가 원작자에게 가요 — 파트너스에서 같은 상품으로 내 링크를 다시 발급해 주세요.</span>' +
+      warnHtml +
       '<div class="bm-mylink">' +
         '<input id="bmMyLink_' + b.id + '" value="' + esc(p.myLink || '') + '" placeholder="내 제휴 링크 붙여넣기 (파트너스에서 발급)" onchange="saveBenchmarkMyLink(\'' + b.id + '\', this.value)" />' +
         '<button class="btn btn-outline btn-sm" onclick="copyBenchmarkMyLink(\'' + b.id + '\')">복사</button>' +
@@ -3809,6 +3813,18 @@ function renderEditorProductHelper() {
   }
   const nameEl = document.getElementById('edProductName');
   if (nameEl) nameEl.textContent = p.name || '(상품명 자동 추출 실패) — 직접 넣어 주세요';
+  const partnerBtn = document.getElementById('edPartnerBtn');
+  if (partnerBtn) partnerBtn.style.display = (p.platform === 'coupang') ? 'inline-flex' : 'none';
+  const warnEl = document.getElementById('edProductWarn');
+  if (warnEl) {
+    const isPartner = ['coupang', 'toss', 'ohouse', 'gmarket'].indexOf(p.platform) >= 0;
+    warnEl.style.display = isPartner ? 'block' : 'none';
+    if (isPartner) {
+      warnEl.innerHTML = p.platform === 'coupang'
+        ? '원작자 링크를 그대로 쓰면 수수료가 원작자에게 가요. 파트너스에서 <b>같은 상품</b>으로 내 링크를 다시 발급해 주세요.'
+        : '원작자 링크를 그대로 쓰면 수수료가 원작자에게 가요. 그 플랫폼 제휴 센터에서 <b>같은 상품</b>으로 내 링크를 다시 발급해 주세요.';
+    }
+  }
   const metaEl = document.getElementById('edProductMeta');
   if (metaEl) {
     const bits = [];
