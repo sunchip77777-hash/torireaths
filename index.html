@@ -228,6 +228,19 @@
   .bm-media-item img, .bm-media-item video { width: 100%; height: 100%; object-fit: cover; display: block; }
   .bm-media-item .bm-dl { position: absolute; bottom: 5px; right: 5px; background: rgba(0,0,0,0.78); color: #fff; border: 0; border-radius: 6px; font-size: 11px; font-weight: 700; padding: 3px 7px; cursor: pointer; text-decoration: none; }
   .bm-media-item .bm-badge { position: absolute; top: 5px; left: 5px; background: rgba(0,0,0,0.72); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px; }
+
+  /* v6: 벤치마킹 원문 상품 링크 카드 */
+  .bm-product { display: flex; gap: 12px; margin-top: 10px; padding: 12px; border: 1px solid #d1fae5; background: #f0fdf9; border-radius: 12px; flex-wrap: wrap; }
+  .bm-product-thumb { flex: 0 0 auto; width: 86px; height: 86px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: #fff; display: grid; place-items: center; }
+  .bm-product-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .bm-product-main { flex: 1; min-width: 170px; }
+  .bm-product-name { font-weight: 800; font-size: 13px; line-height: 1.45; word-break: break-word; }
+  .bm-product-meta { font-size: 11px; color: var(--muted); margin-top: 3px; word-break: break-all; }
+  .bm-product-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .bm-mylink { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .bm-mylink input { flex: 1; min-width: 130px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 9px; font-size: 12px; }
+  .bm-warn { display: block; margin-top: 7px; font-size: 11px; color: #b45309; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 6px 9px; line-height: 1.55; }
+  .bm-nolink { margin-top: 10px; font-size: 12px; color: var(--muted); background: #f8fafc; border: 1px dashed var(--border); border-radius: 10px; padding: 9px 11px; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
   .media-idx {
     position: absolute; bottom: 3px; left: 3px; padding: 1px 5px;
     border-radius: 6px; background: rgba(17,24,39,0.72); color: #fff;
@@ -510,6 +523,25 @@
             <button class="btn btn-outline" style="padding:4px 10px;font-size:12px;" onclick="clearActiveBenchmark()">참고 해제</button>
           </div>
           <div id="edBenchmarkPreview" style="font-size:12px;color:#1e3a8a;margin-top:6px;white-space:pre-wrap;max-height:90px;overflow:auto;"></div>
+        </div>
+        <div id="edProductHelper" style="display:none;background:#f0fdf9;border:1px solid #a7f3d0;border-radius:12px;padding:12px 14px;margin-bottom:14px;">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <img id="edProductThumb" alt="" style="width:58px;height:58px;border-radius:9px;object-fit:cover;border:1px solid var(--border);display:none;" />
+            <div style="flex:1;min-width:150px;">
+              <div style="font-size:11px;font-weight:800;color:#047857;">🔗 원문 상품 링크에서 가져온 정보</div>
+              <div id="edProductName" style="font-weight:800;font-size:13px;line-height:1.4;word-break:break-word;"></div>
+              <div id="edProductMeta" style="font-size:11px;color:var(--muted);margin-top:2px;word-break:break-all;"></div>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px;">
+            <button class="btn btn-outline btn-sm" type="button" onclick="openPartnerSite()">🛒 내 링크로 다시 발급 ↗</button>
+            <button class="btn btn-outline btn-sm" type="button" onclick="copyActiveProductName()">📋 상품명 복사</button>
+          </div>
+          <div style="font-size:11px;color:#b45309;margin-top:8px;line-height:1.5;">원작자 링크를 그대로 쓰면 수수료가 원작자에게 가요. 파트너스에서 <b>같은 상품</b>으로 내 링크를 다시 발급해 주세요.</div>
+          <label style="display:flex;gap:8px;align-items:flex-start;margin-top:9px;font-size:12px;cursor:pointer;">
+            <input type="checkbox" id="edBodyDisclosure" checked style="margin-top:2px;" />
+            <span>본문 하단에 <b>공정위 문구</b>와 <b>내 제휴 링크 자리</b>를 넣어요</span>
+          </label>
         </div>
         <h2 style="font-size:17px;font-weight:800;margin-bottom:14px;">2. 상품 정보 · 사진 · 옵션을 입력하세요</h2>
         <div class="grid-2">
@@ -1134,6 +1166,7 @@ let currentStep = 1;
 let currentDrafts = [];
 let editorMedia = []; // [{ id, type: 'image'|'video', name, dataUrl, remoteUrl }]
 let activeBenchmarkId = null;
+let activeBenchmarkProduct = null;   // v6: 벤치마킹 원문 첫 답글에서 찾은 상품 정보
 let manualBmMedia = [];
 let postFilter = 'all';
 let editingPersonaId = null;
@@ -1324,6 +1357,7 @@ function renderEditorInit() {
   tplSel.innerHTML = state.templates.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
   document.getElementById('edLinkPreview').checked = !!state.linkPreview;
   renderMediaGrid();
+  renderEditorProductHelper();
 }
 
 function saveLinkPref() {
@@ -1549,6 +1583,7 @@ async function generateDrafts() {
     const comment = platform === 'general' ? '' : fillTemplateVars(tpl.body, {
       title, price: salePrice, origPrice, link, platform, preventAutoPreview
     });
+    body = appendProductFooter(body, link, platform);
     currentDrafts.push({
       accId: acc.id,
       handle: acc.handle,
@@ -1590,8 +1625,21 @@ async function regenerateOneDraft(idx) {
   } else {
     d.body = buildLocalDraft(persona, title, point, origPrice, salePrice, useEmoji, d.variationIdx, context);
   }
+  d.body = appendProductFooter(d.body, document.getElementById('edLink').value.trim(), document.getElementById('edPlatform').value);
   renderDrafts();
   toast('새 말투 버전으로 다시 썼어요!');
+}
+
+/* v6: 벤치마킹 상품 정보가 있으면 본문 하단에 공정위 문구 + 내 제휴 링크 자리 */
+function appendProductFooter(body, link, platform) {
+  if (!activeBenchmarkProduct) return body;
+  const discEl = document.getElementById('edBodyDisclosure');
+  if (discEl && !discEl.checked) return body;
+  const disclaimer = DISCLAIMERS[platform] || DISCLAIMERS.coupang;
+  if (!disclaimer) return body;
+  return body + (link
+    ? '\n\n' + disclaimer
+    : '\n\n🔗 상품 링크: [내 제휴 링크를 여기에 붙여넣기]\n' + disclaimer);
 }
 
 async function callGemini(persona, title, point, origPrice, salePrice, useEmoji, mediaList, context) {
@@ -2514,6 +2562,182 @@ function parseCanonicalFromHtml(html) {
   return (p && p.kind === 'post' && p.handle) ? p : null;
 }
 
+/* ---------- [PURE] 스레드 원글 페이지 JSON → 본문·첫 답글·상품 링크 ---------- */
+function urlsInTextLite(text) {
+  const found = String(text || '').match(/https?:\/\/[^\s<>"')\]]+/g) || [];
+  return found.map(function (u) { return u.replace(/[.,;:!?]+$/, ''); });
+}
+
+function uniqStrings(list) {
+  const seen = {};
+  return (list || []).filter(function (x) {
+    if (!x || seen[x]) return false;
+    seen[x] = 1; return true;
+  });
+}
+
+/* l.threads.com/?u=<인코딩된 원래 주소> 풀기 */
+function unwrapThreadsRedirect(url) {
+  const s = String(url || '');
+  if (/l\.threads\.com/i.test(s)) {
+    const m = s.match(/[?&]u=([^&\s]+)/);
+    if (m) { try { return decodeURIComponent(m[1]); } catch (e) {} }
+  }
+  return s;
+}
+
+function platformOfUrl(url) {
+  const u = String(url || '').toLowerCase();
+  if (/coupang\.com|coupangcdn/.test(u)) return 'coupang';
+  if (/toss\.im|toss\.shop/.test(u)) return 'toss';
+  if (/ozip\.me|ohou\.se/.test(u)) return 'ohouse';
+  if (/gmarket\.co\.kr|gworld/.test(u)) return 'gmarket';
+  return 'general';
+}
+
+function cleanProductName(text) {
+  return htmlUnescape(String(text || ''))
+    .replace(/\s*[-|｜:]\s*(쿠팡|오늘의집|토스쇼핑|G마켓|네이버)\s*$/i, '')
+    .trim();
+}
+
+/* 페이스북 CDN 래퍼(?url=) 안의 실제 이미지 주소 꺼내기 */
+function unwrapThreadMediaUrl(url) {
+  const s = String(url || '');
+  try {
+    const q = new URL(s);
+    const inner = q.searchParams.get('url');
+    if (inner && /^https?:\/\//i.test(inner)) return inner;
+  } catch (e) {}
+  return s;
+}
+
+function parseCoupangIdsFromText(text) {
+  const s = String(text || '');
+  const prod = s.match(/vp\/products\/(\d+)/) || s.match(/products\/(\d+)/) || s.match(/productId(?:%3D|=)(\d+)/);
+  const item = s.match(/itemId(?:%3D|=)(\d+)/);
+  return { productId: prod ? prod[1] : '', itemId: item ? item[1] : '' };
+}
+
+function parsePriceFromText(text) {
+  const m = String(text || '').match(/([\d,]{3,})\s*원/);
+  return m ? (m[1] + '원') : '';
+}
+
+function collectThreadsPostObjects(root, out) {
+  if (!root || typeof root !== 'object') return out;
+  if (Array.isArray(root)) {
+    for (let i = 0; i < root.length; i++) collectThreadsPostObjects(root[i], out);
+    return out;
+  }
+  if (root.text_post_app_info && (root.id || root.code || root.pk)) out.push(root);
+  const keys = Object.keys(root);
+  for (let i = 0; i < keys.length; i++) collectThreadsPostObjects(root[keys[i]], out);
+  return out;
+}
+
+/* 답글 컨테이너는 {posts:{edges}} 이거나 {edges:[{node:{posts:{edges}}}]} 형태라 둘 다 받는다 */
+function threadReplyNodes(container) {
+  const out = [];
+  if (!container) return out;
+  (((container.posts || {}).edges) || []).forEach(function (e) {
+    if (e && e.node) out.push(e.node);
+  });
+  ((container.edges) || []).forEach(function (e) {
+    const n = e && e.node;
+    if (!n) return;
+    (((n.posts || {}).edges) || []).forEach(function (se) {
+      if (se && se.node) out.push(se.node);
+    });
+  });
+  return out;
+}
+
+function parseThreadsPostJson(html, code) {
+  const out = { found: false, author: '', text: '', bodyLinks: [], bodyAttachment: null, replies: [] };
+  const h = String(html || '');
+  if (!h) return out;
+
+  const scripts = h.match(/<script[^>]*type="application\/json"[^>]*>[\s\S]*?<\/script>/gi) || [];
+  const objs = [];
+  for (let i = 0; i < scripts.length; i++) {
+    const inner = scripts[i].match(/<script[^>]*>([\s\S]*?)<\/script>/i);
+    if (!inner) continue;
+    let doc;
+    try { doc = JSON.parse(inner[1]); } catch (e) { continue; }
+    collectThreadsPostObjects(doc, objs);
+  }
+  if (!objs.length) return out;
+
+  let main = code ? objs.filter(function (o) { return o.code === code && o.user; })[0] : null;
+  if (!main) {
+    const cands = objs.filter(function (o) { return o.user && (((o.caption || {}).text) || '').length; });
+    cands.sort(function (a, b) { return (((b.caption || {}).text) || '').length - (((a.caption || {}).text) || '').length; });
+    main = cands[0] || null;
+  }
+  if (!main) return out;
+
+  out.found = true;
+  out.author = (main.user || {}).username || '';
+  out.text = (main.caption || {}).text || '';
+
+  const bodyLinks = urlsInTextLite(out.text);
+  const mainAtt = (main.text_post_app_info || {}).link_preview_attachment || null;
+  if (mainAtt && mainAtt.raw_url) bodyLinks.push(mainAtt.raw_url);
+  out.bodyLinks = uniqStrings(bodyLinks.map(unwrapThreadsRedirect));
+  out.bodyAttachment = mainAtt;
+
+  const variants = objs.filter(function (o) { return o.id && o.id === main.id; });
+  const seen = {};
+  const pushReply = function (source, p) {
+    if (!p || !p.id || seen[p.id]) return;
+    seen[p.id] = 1;
+    const text = (p.caption || {}).text || '';
+    const att = (p.text_post_app_info || {}).link_preview_attachment || null;
+    const links = urlsInTextLite(text);
+    if (att && att.raw_url) links.push(att.raw_url);
+    out.replies.push({
+      source: source,
+      pk: p.pk || '',
+      code: p.code || '',
+      author: (p.user || {}).username || '',
+      text: text,
+      links: uniqStrings(links.map(unwrapThreadsRedirect)),
+      attachment: att
+    });
+  };
+
+  variants.forEach(function (o) {
+    const tpa = o.text_post_app_info || {};
+    threadReplyNodes(tpa.pinned_replies).forEach(function (p) { pushReply('pinned', p); });
+    threadReplyNodes(tpa.self_thread).forEach(function (p) { pushReply('self_thread', p); });
+    threadReplyNodes(tpa.direct_replies).forEach(function (p) { pushReply('direct', p); });
+  });
+
+  return out;
+}
+
+/* 본문 링크 → 작성자 고정 답글 → 작성자 이어쓴 답글 → 작성자가 단 댓글 순서 */
+function pickThreadsProductLink(parsed) {
+  if (!parsed || !parsed.found) return null;
+  if (parsed.bodyLinks && parsed.bodyLinks.length) {
+    return { url: parsed.bodyLinks[0], source: 'body', replyText: '', attachment: parsed.bodyAttachment };
+  }
+  const author = parsed.author || '';
+  const buckets = { pinned: [], self_thread: [], direct: [] };
+  (parsed.replies || []).forEach(function (r) {
+    if (!r.links || !r.links.length) return;
+    if (author && r.author && r.author !== author) return;
+    (buckets[r.source] || buckets.direct).push(r);
+  });
+  const order = ['pinned', 'self_thread', 'direct'];
+  for (let i = 0; i < order.length; i++) {
+    const r = buckets[order[i]][0];
+    if (r) return { url: r.links[0], source: r.source, replyText: r.text, attachment: r.attachment };
+  }
+  return null;
+}
+
 /* 스레드 검색 결과 HTML → 인기글 목록 */
 function parseThreadsSearchHtml(html) {
   const h = String(html || '');
@@ -3193,6 +3417,75 @@ async function fetchThreadsPostData(rawUrl) {
   };
 }
 
+function threadsPostIdFromUrl(url) {
+  const m = String(url || '').match(/\/post\/([A-Za-z0-9_-]+)/);
+  return m ? m[1] : '';
+}
+
+/* 원글 페이지에서 작성자 첫 답글의 상품 링크·상품 정보 추출 */
+async function extractBenchmarkProduct(handle, postId) {
+  if (!postId) return { status: 'error', note: '원글 주소에서 글 번호를 찾지 못했어요' };
+  const pageUrl = 'https://www.threads.com/' + (handle || '') + '/post/' + postId;
+
+  let html = '';
+  let pageErr = '';
+  try { html = await fetchViaJina(pageUrl, 'html'); }
+  catch (e) { pageErr = e.message || ''; }
+  if (!html || html.length < 2000) {
+    try {
+      const r = await fetchWithTimeout(PROXY_ALLORIGINS + encodeURIComponent(pageUrl), {}, 25000);
+      const t = await r.text();
+      if (r.ok && t && t.length > 2000) html = t;
+    } catch (e) { if (!pageErr) pageErr = e.message || ''; }
+  }
+
+  const parsed = parseThreadsPostJson(html, postId);
+  if (!parsed.found) {
+    return { status: 'error', note: pageErr ? ('원글 페이지를 읽지 못했어요(' + pageErr + ')') : '원글 페이지에서 답글을 읽지 못했어요' };
+  }
+  const picked = pickThreadsProductLink(parsed);
+  if (!picked) return { status: 'none', note: '' };
+
+  const att = picked.attachment || {};
+  const platform = platformOfUrl(picked.url);
+  const product = {
+    platform: platform,
+    sourceUrl: picked.url,
+    name: cleanProductName(att.title || ''),
+    price: parsePriceFromText(att.description || ''),
+    image: att.image_url ? unwrapThreadMediaUrl(att.image_url) : '',
+    productId: '',
+    itemId: '',
+    productUrl: '',
+    myLink: '',
+    from: picked.source,
+    replyText: String(picked.replyText || '').slice(0, 600),
+    note: ''
+  };
+
+  if (!product.name) {
+    const line = String(picked.replyText || '').split('\n').map(function (s) { return s.trim(); })
+      .filter(function (s) { return s && !/^https?:/i.test(s) && !/파트너스 활동|수수료를 제공/.test(s); })[0];
+    if (line) product.name = line.slice(0, 80);
+  }
+
+  if (platform === 'coupang') {
+    try {
+      const md = await fetchViaJina(picked.url, 'markdown');
+      const fin = md.match(/Final URL:\s*(\S+)/i);
+      const ids = parseCoupangIdsFromText(fin ? fin[1] : md);
+      product.productId = ids.productId;
+      product.itemId = ids.itemId;
+      if (ids.productId) {
+        product.productUrl = 'https://www.coupang.com/vp/products/' + ids.productId + (ids.itemId ? '?itemId=' + ids.itemId : '');
+      }
+    } catch (e) {
+      product.note = '상품 번호를 확인하지 못했어요';
+    }
+  }
+  return { status: 'found', product: product, note: product.note };
+}
+
 async function pasteBenchmarkUrl() {
   try {
     const txt = await navigator.clipboard.readText();
@@ -3222,6 +3515,15 @@ async function fetchBenchmarkFromUrl() {
     if (!data.text && !data.images.length && !data.videos.length) {
       throw new Error('원글 내용을 찾지 못했어요. 비공개 계정이거나 삭제된 글일 수 있어요.');
     }
+
+    statusEl.textContent = '첫 답글에서 상품 링크를 찾는 중이에요...';
+    let linkRes = null;
+    try {
+      linkRes = await extractBenchmarkProduct(data.handle, threadsPostIdFromUrl(data.url));
+    } catch (e) {
+      linkRes = { status: 'error', note: e.message || '' };
+    }
+
     const item = {
       id: 'bm_' + Date.now(),
       handle: data.handle,
@@ -3231,10 +3533,20 @@ async function fetchBenchmarkFromUrl() {
       images: data.images,
       videos: data.videos,
       tag: tag,
-      createdAt: new Date().toLocaleDateString('ko-KR')
+      createdAt: new Date().toLocaleDateString('ko-KR'),
+      linkStatus: (linkRes && linkRes.status) || 'error',
+      product: (linkRes && linkRes.product) || null,
+      linkNote: (linkRes && linkRes.note) || ''
     };
     state.benchmarks = state.benchmarks || [];
-    if (state.benchmarks.some(function (b) { return b.url && b.url === item.url; })) {
+    const dup = state.benchmarks.filter(function (b) { return b.url && b.url === item.url; })[0];
+    if (dup) {
+      if (item.product && (!dup.product || !dup.linkStatus || dup.linkStatus === 'error')) {
+        dup.product = Object.assign({ myLink: ((dup.product || {}).myLink) || '' }, item.product);
+        dup.linkStatus = item.linkStatus;
+        dup.linkNote = item.linkNote;
+        saveData();
+      }
       statusEl.textContent = '이미 보관함에 있는 링크예요. (사진·영상은 🔄 미디어 갱신으로 새로 받을 수 있어요)';
       renderBenchmarks();
       toast('이미 저장된 링크예요');
@@ -3244,8 +3556,12 @@ async function fetchBenchmarkFromUrl() {
     saveData();
     input.value = '';
     document.getElementById('bmTagInput').value = '';
-    statusEl.textContent = (data.via === 'share' ? '짧은 공유 링크를 원글로 풀었어요 · ' : '') +
+    let savedMsg = (data.via === 'share' ? '짧은 공유 링크를 원글로 풀었어요 · ' : '') +
       '저장 완료! (사진 ' + data.images.length + '장 · 영상 ' + data.videos.length + '개)';
+    if (linkRes && linkRes.status === 'found') savedMsg += ' · 첫 답글에서 상품 링크를 찾았어요';
+    else if (linkRes && linkRes.status === 'none') savedMsg += ' · 원문에 상품 링크는 없었어요';
+    else savedMsg += ' · 상품 링크는 확인하지 못했어요(카드에서 다시 찾을 수 있어요)';
+    statusEl.textContent = savedMsg;
     renderBenchmarks();
     toast('벤치마킹 보관함에 저장됐어요!');
   } catch (e) {
@@ -3324,10 +3640,98 @@ async function refreshBenchmarkMedia(id) {
   }
 }
 
+function openPartnerSite() {
+  window.open('https://partners.coupang.com/', '_blank', 'noopener');
+}
+
+function copyBenchmarkProductName(id) {
+  const bm = (state.benchmarks || []).filter(function (b) { return b.id === id; })[0];
+  const name = bm && bm.product && bm.product.name;
+  if (!name) { toast('복사할 상품명이 없어요'); return; }
+  copyText(name, '상품명을 복사했어요');
+}
+
+function saveBenchmarkMyLink(id, value) {
+  const bm = (state.benchmarks || []).filter(function (b) { return b.id === id; })[0];
+  if (!bm) return;
+  bm.product = bm.product || {};
+  bm.product.myLink = String(value || '').trim();
+  saveData();
+  toast(bm.product.myLink ? '내 제휴 링크를 저장했어요' : '내 제휴 링크를 비웠어요');
+}
+
+function copyBenchmarkMyLink(id) {
+  const bm = (state.benchmarks || []).filter(function (b) { return b.id === id; })[0];
+  const link = bm && bm.product && bm.product.myLink;
+  if (!link) { toast('파트너스에서 발급한 내 링크를 먼저 넣어 주세요'); return; }
+  copyText(link, '내 제휴 링크를 복사했어요');
+}
+
+async function refreshBenchmarkLink(id) {
+  const bm = (state.benchmarks || []).filter(function (b) { return b.id === id; })[0];
+  if (!bm || !bm.url) { toast('원글 링크가 없는 항목이에요.'); return; }
+  toast('첫 답글에서 상품 링크를 다시 찾는 중...');
+  try {
+    const res = await extractBenchmarkProduct(bm.handle, threadsPostIdFromUrl(bm.url));
+    bm.linkStatus = res.status;
+    bm.linkNote = res.note || '';
+    if (res.product) bm.product = Object.assign({ myLink: ((bm.product || {}).myLink) || '' }, res.product);
+    else bm.product = null;
+    saveData();
+    renderBenchmarks();
+    if (res.status === 'found') toast('상품 링크를 찾았어요!');
+    else if (res.status === 'none') toast('원문에 상품 링크가 없어요');
+    else toast(res.note || '링크를 확인하지 못했어요');
+  } catch (e) {
+    toast(e.message || '다시 찾기에 실패했어요');
+  }
+}
+
+function benchmarkProductHtml(b) {
+  const p = b.product || null;
+  const status = b.linkStatus || (p ? 'found' : '');
+  const retryBtn = '<button class="btn btn-outline btn-sm" onclick="refreshBenchmarkLink(\'' + b.id + '\')">🔗 다시 찾기</button>';
+  if (!p) {
+    if (status === 'none') {
+      return '<div class="bm-nolink"><span>🔍 원문에 상품 링크 없음' + (b.linkNote ? ' · ' + esc(b.linkNote) : '') + '</span>' + retryBtn + '</div>';
+    }
+    if (status === 'error') {
+      return '<div class="bm-nolink"><span>⚠️ 상품 링크 확인 실패' + (b.linkNote ? ' · ' + esc(b.linkNote) : '') + '</span>' + retryBtn + '</div>';
+    }
+    return '<div class="bm-nolink"><span>🔗 상품 링크를 아직 확인하지 않았어요</span>' +
+      '<button class="btn btn-outline btn-sm" onclick="refreshBenchmarkLink(\'' + b.id + '\')">🔗 첫 답글 링크 찾기</button></div>';
+  }
+
+  const thumb = p.image ? '<div class="bm-product-thumb"><img src="' + esc(p.image) + '" alt="" loading="lazy" /></div>' : '';
+  const fromLabel = p.from === 'body' ? '원문 본문 링크' : (p.from === 'pinned' ? '작성자 고정 답글' : '작성자 첫 답글');
+  const metaBits = [p.price || '가격은 링크에서 확인'];
+  if (p.productId) metaBits.push('상품 ' + p.productId + (p.itemId ? ' · 옵션 ' + p.itemId : ''));
+  metaBits.push(fromLabel);
+
+  return '<div class="bm-product">' + thumb +
+    '<div class="bm-product-main">' +
+      '<div class="bm-product-name">' + esc(p.name || '(상품명 자동 추출 실패 · 직접 입력)') + '</div>' +
+      '<div class="bm-product-meta">' + esc(metaBits.join(' · ')) + '</div>' +
+      '<div class="bm-product-actions">' +
+        '<a class="btn btn-outline btn-sm" href="' + esc(p.sourceUrl) + '" target="_blank" rel="noopener">원문 상품 링크 ↗</a>' +
+        (p.productUrl ? '<a class="btn btn-outline btn-sm" href="' + esc(p.productUrl) + '" target="_blank" rel="noopener">상품 페이지 ↗</a>' : '') +
+        '<button class="btn btn-primary btn-sm" onclick="openPartnerSite()">🛒 내 링크로 다시 발급 ↗</button>' +
+        '<button class="btn btn-outline btn-sm" onclick="copyBenchmarkProductName(\'' + b.id + '\')">📋 상품명 복사</button>' +
+      '</div>' +
+      '<span class="bm-warn">원작자 링크예요. 그대로 쓰면 수수료가 원작자에게 가요 — 파트너스에서 같은 상품으로 내 링크를 다시 발급해 주세요.</span>' +
+      '<div class="bm-mylink">' +
+        '<input id="bmMyLink_' + b.id + '" value="' + esc(p.myLink || '') + '" placeholder="내 제휴 링크 붙여넣기 (파트너스에서 발급)" onchange="saveBenchmarkMyLink(\'' + b.id + '\', this.value)" />' +
+        '<button class="btn btn-outline btn-sm" onclick="copyBenchmarkMyLink(\'' + b.id + '\')">복사</button>' +
+        '<button class="btn btn-outline btn-sm" onclick="refreshBenchmarkLink(\'' + b.id + '\')" title="첫 답글 링크 다시 찾기">🔄</button>' +
+      '</div>' +
+    '</div></div>';
+}
+
 function useBenchmarkInEditor(id) {
   const bm = (state.benchmarks || []).filter(function (b) { return b.id === id; })[0];
   if (!bm) return;
   activeBenchmarkId = bm.id;
+  activeBenchmarkProduct = bm.product || null;
 
   editorMedia = [];
   (bm.images || []).forEach(function (url, idx) {
@@ -3372,15 +3776,60 @@ function useBenchmarkInEditor(id) {
   } else {
     if (!pointEl.value.trim()) pointEl.value = bm.text;
   }
+
+  // v6: 원문 첫 답글에서 찾은 상품 정보로 입력란을 채운다
+  if (activeBenchmarkProduct) {
+    const pp = activeBenchmarkProduct;
+    const platEl = document.getElementById('edPlatform');
+    if (platEl && ['coupang', 'toss', 'ohouse', 'gmarket', 'general'].indexOf(pp.platform) >= 0) platEl.value = pp.platform;
+    if (pp.name) titleEl.value = pp.name.slice(0, 80);
+    if (pp.price) document.getElementById('edSalePrice').value = pp.price;
+    const linkEl = document.getElementById('edLink');
+    if (linkEl && !linkEl.value.trim() && pp.myLink) linkEl.value = pp.myLink;
+    const discEl = document.getElementById('edBodyDisclosure');
+    if (discEl) discEl.checked = true;
+  }
+
   editorSource = 'benchmark';
+  renderEditorProductHelper();
   renderMediaGrid();
-  toast('원글과 사진·영상을 에디터로 불러왔어요!');
+  toast(activeBenchmarkProduct ? '원문 첫 답글의 상품 정보까지 불러왔어요!' : '원글과 사진·영상을 에디터로 불러왔어요!');
+}
+
+function renderEditorProductHelper() {
+  const wrap = document.getElementById('edProductHelper');
+  if (!wrap) return;
+  const p = activeBenchmarkProduct;
+  if (!p) { wrap.style.display = 'none'; return; }
+  wrap.style.display = 'block';
+  const thumb = document.getElementById('edProductThumb');
+  if (thumb) {
+    if (p.image) { thumb.src = p.image; thumb.style.display = 'block'; }
+    else { thumb.removeAttribute('src'); thumb.style.display = 'none'; }
+  }
+  const nameEl = document.getElementById('edProductName');
+  if (nameEl) nameEl.textContent = p.name || '(상품명 자동 추출 실패) — 직접 넣어 주세요';
+  const metaEl = document.getElementById('edProductMeta');
+  if (metaEl) {
+    const bits = [];
+    if (p.price) bits.push(p.price);
+    if (p.productId) bits.push('상품 ' + p.productId + (p.itemId ? ' · 옵션 ' + p.itemId : ''));
+    bits.push(p.from === 'body' ? '원문 본문 링크' : (p.from === 'pinned' ? '작성자 고정 답글' : '작성자 첫 답글'));
+    metaEl.textContent = bits.join(' · ');
+  }
+}
+
+function copyActiveProductName() {
+  if (!activeBenchmarkProduct || !activeBenchmarkProduct.name) { toast('복사할 상품명이 없어요'); return; }
+  copyText(activeBenchmarkProduct.name, '상품명을 복사했어요');
 }
 
 function clearActiveBenchmark() {
   activeBenchmarkId = null;
+  activeBenchmarkProduct = null;
   const banner = document.getElementById('edBenchmarkBanner');
   if (banner) banner.style.display = 'none';
+  renderEditorProductHelper();
   toast('벤치마킹 참고를 해제했어요.');
 }
 
@@ -3454,6 +3903,7 @@ function renderBenchmarks() {
         '</div>' +
       '</div>' +
       '<div style="white-space:pre-wrap;font-size:13px;line-height:1.6;background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px 12px;">' + esc(b.text) + '</div>' +
+      benchmarkProductHtml(b) +
       mediaHtml +
       '<div class="analysis-row">' +
         '<span class="badge">📊 ' + a.lines + '줄 · 평균 ' + a.avgLen + '자</span>' +

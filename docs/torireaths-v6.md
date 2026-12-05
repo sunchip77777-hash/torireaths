@@ -1,0 +1,60 @@
+# 토리레쓰 v6 — 벤치마킹 원문 첫 답글 상품 링크 추출
+
+작업일: 2026-12-05
+
+## 왜 만들었나
+경쟁 계정의 스레드 글을 벤치마킹 보관함에 저장해 참고하는데, 원문 본문에는 상품 링크가 없고 **원문 작성자가 단 첫 답글에 쿠팡 파트너스 링크가 있는 경우**가 많았다. 지금까지는 링크를 눈으로 찾아 복사해야 했고, 그 링크를 그대로 쓰면 수수료가 원작자에게 갔다.
+
+## 무엇이 바뀌었나
+
+### 1. 원문 첫 답글 링크 추출
+`fetchBenchmarkFromUrl()`이 원글을 저장할 때 `https://www.threads.com/@계정/post/ID` 페이지 HTML을 `r.jina.ai`로 받아, 페이지 안의 JSON(RelayPrefetchedStreamCache)에서 글 데이터를 읽는다.
+
+- `parseThreadsPostJson(html, code)` — `<script type="application/json">` 블록을 모두 파싱해 `text_post_app_info`를 가진 글 객체를 모으고, URL의 글 코드와 일치하는 원글을 고른 뒤 같은 글 ID를 가진 변형(답글 쿼리)에서 답글을 모은다.
+- 답글 컨테이너는 두 모양이 있다: `self_thread.posts.edges[]` / `pinned_replies`, `direct_replies.edges[].node.posts.edges[]`. `threadReplyNodes()`가 둘 다 편다.
+- `pickThreadsProductLink()` 우선순위: **본문 링크 → 작성자 고정 답글 → 작성자가 이어 쓴 답글(self_thread) → 작성자가 단 댓글**. 다른 사람 댓글의 링크는 쓰지 않는다.
+- 공유 단축 링크(`threads.com/share/…`, `l.threads.com/?u=…`)는 기존 `resolveCanonicalTarget()`·`parseThreadsUrl()`이 원글 URL로 먼저 푼다(v5 기능 그대로).
+
+### 2. 상품 정보
+- **상품명·썸네일**: 스레드 답글의 `link_preview_attachment`에서 가져온다. 이미지 URL은 `external-*.fbcdn.net/emg1/…?url=` 래퍼를 풀어 `thumbnail.coupangcdn.com/...` 원본 주소로 저장한다(만료되는 CDN 래퍼 대신).
+- **상품 ID·옵션 ID**: `link.coupang.com/a/…`를 `r.jina.ai` 마크다운으로 한 번 더 받아 `Final URL:` 줄에서 `vp/products/{productId}?itemId={itemId}`를 읽는다. 이 요청은 쿠팡이 403을 돌려줘도 jina가 최종 URL을 남겨 주므로 동작한다.
+- **가격**: 자동으로 못 가져오는 경우가 많다(아래 제약). 링크 미리보기 설명에 `12,150원` 같은 값이 있으면 저장하고, 없으면 카드에 "가격은 링크에서 확인"으로 표시한다.
+
+### 3. 보관함 카드
+- 상품 카드: 썸네일 · 상품명 · 가격/상품 ID/옵션 ID/출처(본문·고정 답글·첫 답글) · **원문 상품 링크** · 상품 페이지 · **🛒 내 링크로 다시 발급**(partners.coupang.com 새 탭) · **📋 상품명 복사**.
+- 경고 문구: "원작자 링크예요. 그대로 쓰면 수수료가 원작자에게 가요 — 파트너스에서 같은 상품으로 내 링크를 다시 발급해 주세요."
+- **내 제휴 링크** 입력칸: 발급한 링크를 붙여넣으면 벤치마킹 항목에 저장(localStorage)되고, '내 페르소나로 쓰기' 때 에디터의 제휴 링크 칸에 자동으로 들어간다.
+- 링크를 못 찾은 글: `🔍 원문에 상품 링크 없음` + `🔗 다시 찾기`. 실패: `⚠️ 상품 링크 확인 실패` + 다시 찾기. 예전에 저장한 글도 카드에서 다시 찾을 수 있다.
+
+### 4. 글 생성
+- 벤치마킹 상품 정보가 있으면 에디터 2단계에 상품 도우미(썸네일·상품명·발급 버튼·상품명 복사)가 뜨고, 제품명·가격·플랫폼이 자동 입력된다.
+- 초안을 만들 때 본문 하단에 붙는다:
+  - 내 링크가 없을 때: `🔗 상품 링크: [내 제휴 링크를 여기에 붙여넣기]` + 공정위 문구
+  - 내 링크가 있을 때: 공정위 문구만(링크는 첫 댓글 템플릿에 이미 들어감)
+- 2단계의 체크박스 `본문 하단에 공정위 문구와 내 제휴 링크 자리를 넣어요`로 끌 수 있다(기본 켜짐). `🔄 다른 버전`으로 다시 써도 하단 문구는 유지된다.
+
+## 제약 (확인한 사실)
+- **쿠팡 상품 가격은 자동 수집이 막혀 있다.** `www.coupang.com/vp/products/…`는 데이터센터 IP에 403을 준다 — `r.jina.ai`, `api.allorigins.win`(522), `api.microlink.io`, `corsproxy.io`, `api.codetabs.com` 모두 실패. 브라우저에서 직접 `fetch`해도 CORS 헤더가 없어 읽을 수 없다. 그래서 앱은 상품 ID·옵션 ID·상품 페이지 주소까지만 저장하고 가격은 링크 미리보기 설명에 있을 때만 채운다.
+- 새 외부 서비스는 추가하지 않았다. 기존에 쓰던 `r.jina.ai`(원문 프록시)와 `api.allorigins.win`(대체 경로)만 사용한다.
+- 원글 페이지 HTML은 약 0.8~1.2MB라 저장할 때 한 번 받는다(2~5초). jina 무료 한도의 분당 요청 수에 걸리면 보관함에는 저장되고 링크 상태만 '확인 실패'로 남는다(카드에서 다시 찾기).
+- 데이터는 계속 아이폰 localStorage에만 남는다.
+
+## 검증
+- 실제 스레드 글 6개로 파서 단위 검증(`parseThreadsPostJson` → `pickThreadsProductLink`):
+
+| 글 | 결과 |
+| --- | --- |
+| `@joyjoyjjoy/post/DghAkbIIGEg` (샘플) | self_thread 답글에서 `https://link.coupang.com/a/jcBpRis1fM` · 상품명 "가족 식사 단체 식사 … 접시" · 썸네일 |
+| `@hyunji.living/post/DdQ5JAwE5Hx` | self_thread `https://link.coupang.com/a/g01M9EasZE` · "코스트코 커클랜드 인스턴트 커피 454g" |
+| `@jayjay_lab/post/Dce0knsE54H` | self_thread `https://toss.im/_m/3bId8lCi` · "스파클 생수, 무라벨, 500ml, 80개" |
+| `@chaenycozy/post/DaxfsqAAXoJ` | 링크 없음(작성자 답글에 링크 없음) → `none` |
+| `@dbdib.dibib/post/DgjCMqkAPxl` | 링크 없음 → `none` |
+| `@ttoota.a/post/Dgi9XteEy7K` | 링크 없음 → `none` |
+
+- 아이폰 사파리 크기(390×844)에서 보관함 저장 → 상품 카드 → '내 페르소나로 쓰기' → 초안 생성까지 라이브 페이지에서 확인.
+- 기존 기능 회귀: 공유 단축 링크 풀기, 사진·영상 추출, 인기검색어/뉴스/인기글, 본문+댓글 복사, 페르소나 인라인 수정, 제휴 상품명 자동 채우기는 코드 경로를 바꾸지 않았다(초안 생성부에 하단 문구만 추가).
+
+## 배포
+- `sw.js` 캐시 버전 `torireaths-v6` (업데이트 시 자동 새로고침은 v4에서 넣은 로직 그대로)
+- 태그: `torireaths-v6`
+- 아이폰: 사파리에서 https://sunchip77777-hash.github.io/torireaths/?v=6 를 새로고침 → 홈 화면 앱 완전 종료 후 다시 열기
