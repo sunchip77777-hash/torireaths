@@ -541,8 +541,8 @@
           <div id="edProductLinkStatus" style="font-size:11px;margin-top:7px;line-height:1.5;"></div>
           <div id="edProductWarn" style="font-size:11px;color:#b45309;margin-top:8px;line-height:1.5;">원작자 링크를 그대로 쓰면 수수료가 원작자에게 가요. 파트너스에서 <b>같은 상품</b>으로 내 링크를 다시 발급해 주세요.</div>
           <label style="display:flex;gap:8px;align-items:flex-start;margin-top:9px;font-size:12px;cursor:pointer;">
-            <input type="checkbox" id="edBodyDisclosure" checked style="margin-top:2px;" />
-            <span>본문 하단에 <b>공정위 문구</b>와 <b>내 제휴 링크 자리</b>를 넣어요</span>
+            <input type="checkbox" id="edBodyDisclosure" style="margin-top:2px;" />
+            <span>본문 하단에도 <b>공정위 문구</b>를 넣어요 <span style="color:var(--muted);">· 링크는 첫 댓글에만 (기본: 본문에 넣지 않음)</span></span>
           </label>
         </div>
         <h2 style="font-size:17px;font-weight:800;margin-bottom:14px;">2. 상품 정보 · 사진 · 옵션을 입력하세요</h2>
@@ -1065,8 +1065,29 @@
       </div>
 
       <div class="card" style="margin-top:16px;">
-        <h2 style="font-size:16px;font-weight:800;margin-bottom:6px;">쿠팡 파트너스 API (선택) · 내 링크 자동 발급</h2>
-        <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">키를 넣으면 벤치마킹 카드에서 <b>원문과 같은 상품</b>을 내 파트너스 링크로 자동 발급해요. 키는 이 아이폰 브라우저(localStorage)에만 저장되고 리포지토리·서버로 보내지 않습니다.</p>
+        <h2 style="font-size:16px;font-weight:800;margin-bottom:6px;">쿠팡 파트너스 API (선택) · 내 링크 자동 발급
+          <span class="badge badge-warn" id="proxyBadge" style="vertical-align:middle;margin-left:4px;">중계 미설정</span>
+        </h2>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">벤치마킹 카드에서 <b>원문과 같은 상품</b>을 내 파트너스 링크로 자동 발급해요. 아래 <b>링크 중계 서버</b>를 연결하면 쿠팡이 브라우저 요청을 막아도(CORS) 앱에서 바로 발급됩니다. 입력값은 이 아이폰 브라우저(localStorage)에만 저장되고 리포지토리로 보내지 않습니다.</p>
+
+        <div style="border:1px solid #a7f3d0;background:#f0fdf9;border-radius:12px;padding:12px 13px;margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div style="font-size:13.5px;font-weight:800;color:#047857;">🔗 링크 중계 서버 <span class="badge badge-mint">권장</span></div>
+            <a href="https://github.com/sunchip77777-hash/torireaths/blob/main/docs/coupang-link-proxy/README.md" target="_blank" rel="noopener" style="font-size:12px;font-weight:700;color:#047857;">설치 안내 (5분) ↗</a>
+          </div>
+          <p style="font-size:12px;color:#065f46;line-height:1.6;margin:6px 0 10px;">구글 계정에 Apps Script 중계 서버를 한 번 배포하고 그 주소를 넣어 두세요. 쿠팡 API 키(Access·Secret)는 중계 서버에만 저장되고 이 앱에는 넣지 않아도 됩니다.</p>
+          <div class="field">
+            <label>링크 중계 주소</label>
+            <input class="input" id="setCoupangProxyUrl" placeholder="https://script.google.com/macros/s/..../exec" autocomplete="off" />
+          </div>
+          <div class="field" style="margin-bottom:4px;">
+            <label>중계 토큰</label>
+            <input class="input" id="setCoupangProxyToken" placeholder="Apps Script 스크립트 속성의 PROXY_TOKEN 값" autocomplete="off" />
+          </div>
+          <div id="proxyStatus" style="font-size:12px;color:#065f46;line-height:1.6;margin-top:6px;"></div>
+        </div>
+
+        <div style="font-size:12.5px;font-weight:800;color:var(--muted);margin:0 0 8px;">직접 API 연결 <span class="badge">선택</span> <span style="font-weight:600;">— 중계 서버를 쓰면 필요 없어요</span></div>
         <div class="grid-2">
           <div class="field">
             <label>Access Key</label>
@@ -1084,12 +1105,13 @@
         <div id="coupangKeyStatus" style="font-size:12px;color:var(--muted);margin:6px 0 10px;"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn btn-primary" onclick="saveCoupangSettings()">저장하기</button>
-          <button class="btn btn-outline" onclick="clearCoupangSettings()">키 삭제</button>
+          <button class="btn btn-outline" onclick="clearProxySettings()">중계 지우기</button>
+          <button class="btn btn-outline" onclick="clearCoupangSettings()">직접 키 삭제</button>
         </div>
         <div style="margin-top:14px;font-size:12px;line-height:1.7;background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px 12px;">
           <b>키 발급 경로</b><br>
           쿠팡 파트너스 로그인 → 상단 <b>추가 기능</b> → <b>파트너스 API</b> → Access Key · Secret Key 확인<br>
-          <span style="color:var(--muted);">자동 발급이 브라우저 보안 정책(CORS)으로 막히면 앱이 자동으로 수동 흐름(상품번호·상품명 복사 + 파트너스 링크 생성 열기)으로 바꿔 안내해요.</span>
+          <span style="color:var(--muted);">중계 서버 없이 직접 키만 넣으면, 쿠팡이 브라우저 요청을 CORS로 막을 때 앱이 자동으로 수동 흐름(상품번호·상품명 복사 + 파트너스 링크 생성 열기)으로 바꿔 안내해요.</span>
         </div>
       </div>
     </section>
@@ -1119,7 +1141,7 @@ const DISCLAIMERS = {
 
 const DEFAULT_DATA = {
   geminiKey: '',
-  coupang: { accessKey: '', secretKey: '', channel: '' },
+  coupang: { accessKey: '', secretKey: '', channel: '', proxyUrl: '', proxyToken: '' },
   linkPreview: false,
   accounts: [],
   personas: [
@@ -1662,17 +1684,14 @@ async function regenerateOneDraft(idx) {
   toast('새 말투 버전으로 다시 썼어요!');
 }
 
-/* v6: 벤치마킹 상품 정보가 있으면 본문 하단에 공정위 문구 + 내 제휴 링크 자리 */
+/* v6.1: 본문에는 공정위 문구만(체크했을 때). 링크는 첫 댓글 템플릿에만 들어간다 */
 function appendProductFooter(body, link, platform) {
-  if (!activeBenchmarkProduct) return body;
   const discEl = document.getElementById('edBodyDisclosure');
-  if (discEl && !discEl.checked) return body;
+  if (!discEl || !discEl.checked) return body;
   const disclaimer = DISCLAIMERS[platform] || DISCLAIMERS.coupang;
   if (!disclaimer) return body;
-  const myLink = (link || activeBenchmarkProduct.myLink || '').trim();
-  return body + (myLink
-    ? '\n\n🔗 상품 링크: ' + myLink + '\n' + disclaimer
-    : '\n\n🔗 상품 링크: [내 제휴 링크 없음 — 발급 필요]\n' + disclaimer);
+  if (body.indexOf(disclaimer) >= 0) return body;
+  return body + '\n\n' + disclaimer;
 }
 
 async function callGemini(persona, title, point, origPrice, salePrice, useEmoji, mediaList, context) {
@@ -2393,49 +2412,97 @@ function maskKey(v) {
   return s.slice(0, 4) + '••••••';
 }
 
+function coupangCfg() {
+  state.coupang = Object.assign({ accessKey: '', secretKey: '', channel: '', proxyUrl: '', proxyToken: '' }, state.coupang || {});
+  return state.coupang;
+}
+
+function proxyEnabled() {
+  return /^https?:\/\/\S+/i.test((coupangCfg().proxyUrl || '').trim());
+}
+
 function renderCoupangSettings() {
-  state.coupang = state.coupang || { accessKey: '', secretKey: '', channel: '' };
+  const cfg = coupangCfg();
   const a = document.getElementById('setCoupangAccessKey');
   const s = document.getElementById('setCoupangSecretKey');
   const c = document.getElementById('setCoupangChannel');
-  if (a) a.value = state.coupang.accessKey ? maskKey(state.coupang.accessKey) : '';
+  const u = document.getElementById('setCoupangProxyUrl');
+  const t = document.getElementById('setCoupangProxyToken');
+  if (a) a.value = cfg.accessKey ? maskKey(cfg.accessKey) : '';
   if (s) s.value = '';
-  if (c) c.value = state.coupang.channel || '';
+  if (c) c.value = cfg.channel || '';
+  if (u) u.value = cfg.proxyUrl || '';
+  if (t) t.value = cfg.proxyToken ? maskKey(cfg.proxyToken) : '';
+
+  const badge = document.getElementById('proxyBadge');
+  if (badge) {
+    badge.className = proxyEnabled() ? 'badge badge-mint' : 'badge badge-warn';
+    badge.textContent = proxyEnabled() ? '중계 연결됨' : '중계 미설정';
+  }
+  const ps = document.getElementById('proxyStatus');
+  if (ps) {
+    if (proxyEnabled()) {
+      const url = (cfg.proxyUrl || '').trim();
+      ps.innerHTML = '✅ 중계 주소 저장됨 · 토큰 <b>' + (cfg.proxyToken ? esc(maskKey(cfg.proxyToken)) : '없음') + '</b>' +
+        (/\/exec(\?|$)/.test(url) ? '' : '<br><span style="color:#b45309;">⚠️ 주소가 <b>/exec</b>로 끝나는지 확인해 주세요 (배포 후 나온 웹 앱 URL).</span>');
+    } else {
+      ps.textContent = '아직 중계 주소를 넣지 않았어요 · 넣으면 쿠팡 CORS와 관계없이 자동 발급됩니다.';
+    }
+  }
+
   const st = document.getElementById('coupangKeyStatus');
   if (!st) return;
-  if (state.coupang.accessKey && state.coupang.secretKey) {
-    st.innerHTML = '✅ 저장됨 · Access Key <b>' + esc(maskKey(state.coupang.accessKey)) + '</b>' +
-      (state.coupang.channel ? ' · 서브ID <b>' + esc(state.coupang.channel) + '</b>' : '') +
+  if (cfg.accessKey && cfg.secretKey) {
+    st.innerHTML = '✅ 저장됨 · Access Key <b>' + esc(maskKey(cfg.accessKey)) + '</b>' +
+      (cfg.channel ? ' · 서브ID <b>' + esc(cfg.channel) + '</b>' : '') +
       ' <span style="color:#059669;">(Secret Key는 화면에 표시하지 않아요)</span>';
   } else {
-    st.textContent = '아직 키를 넣지 않았어요 · 키가 없어도 대체 흐름(수동 발급 안내)으로 쓸 수 있어요.';
+    st.textContent = '아직 직접 API 키를 넣지 않았어요 · 중계 서버를 쓰면 이 키는 필요 없어요.';
   }
 }
 
 function saveCoupangSettings() {
-  state.coupang = state.coupang || { accessKey: '', secretKey: '', channel: '' };
-  const aEl = document.getElementById('setCoupangAccessKey');
-  const sEl = document.getElementById('setCoupangSecretKey');
-  const cEl = document.getElementById('setCoupangChannel');
-  const aRaw = aEl ? aEl.value.trim() : '';
-  const sRaw = sEl ? sEl.value.trim() : '';
-  const masked = state.coupang.accessKey ? maskKey(state.coupang.accessKey) : '';
-  if (aRaw && aRaw !== masked) state.coupang.accessKey = aRaw;
-  if (sRaw) state.coupang.secretKey = sRaw;
-  state.coupang.channel = cEl ? cEl.value.trim() : '';
+  const cfg = coupangCfg();
+  const val = function (id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+  const aRaw = val('setCoupangAccessKey');
+  const sRaw = val('setCoupangSecretKey');
+  const cRaw = val('setCoupangChannel');
+  const uRaw = val('setCoupangProxyUrl');
+  const tRaw = val('setCoupangProxyToken');
+  const maskedA = cfg.accessKey ? maskKey(cfg.accessKey) : '';
+  const maskedT = cfg.proxyToken ? maskKey(cfg.proxyToken) : '';
+  if (aRaw && aRaw !== maskedA) cfg.accessKey = aRaw;
+  if (sRaw) cfg.secretKey = sRaw;
+  cfg.channel = cRaw;
+  if (uRaw !== cfg.proxyUrl) cfg.proxyUrl = uRaw;
+  if (tRaw && tRaw !== maskedT) cfg.proxyToken = tRaw;
   saveData();
   renderCoupangSettings();
-  toast(state.coupang.accessKey && state.coupang.secretKey
-    ? '파트너스 API 키를 저장했어요 (이 브라우저에만)'
-    : '저장했어요 · Access Key와 Secret Key를 모두 넣어 주세요');
+  if (proxyEnabled()) {
+    toast(cfg.proxyToken ? '중계 서버 설정을 저장했어요 (이 브라우저에만)' : '중계 주소를 저장했어요 · 토큰도 넣어 주세요');
+  } else if (cfg.accessKey && cfg.secretKey) {
+    toast('파트너스 API 키를 저장했어요 (이 브라우저에만)');
+  } else {
+    toast('저장했어요 · 중계 주소나 Access Key를 넣어 주세요');
+  }
 }
 
 function clearCoupangSettings() {
-  if (!confirm('저장된 쿠팡 파트너스 API 키를 지울까요?')) return;
-  state.coupang = { accessKey: '', secretKey: '', channel: '' };
+  if (!confirm('저장된 쿠팡 파트너스 API 키(Access·Secret·서브ID)를 지울까요?\n중계 서버 설정은 그대로 남습니다.')) return;
+  const cfg = coupangCfg();
+  cfg.accessKey = ''; cfg.secretKey = ''; cfg.channel = '';
   saveData();
   renderCoupangSettings();
   toast('파트너스 API 키를 지웠어요');
+}
+
+function clearProxySettings() {
+  if (!confirm('링크 중계 주소와 중계 토큰을 지울까요?')) return;
+  const cfg = coupangCfg();
+  cfg.proxyUrl = ''; cfg.proxyToken = '';
+  saveData();
+  renderCoupangSettings();
+  toast('중계 설정을 지웠어요');
 }
 function exportBackup() {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
@@ -3772,6 +3839,88 @@ async function issueCoupangDeeplink(productUrl) {
   return short;
 }
 
+/* ---------- v6.1: Apps Script 링크 중계 서버 ---------- */
+const PROXY_GET_MS = 3000;      // GET이 3초 안에 안 되면 POST로 한 번 더
+const PROXY_POST_MS = 12000;
+
+function proxyReasonText(code) {
+  if (code === 'token_mismatch') return '토큰 확인';
+  if (code === 'keys_not_set') return '중계 서버에 키 미등록';
+  return '중계 응답 오류';
+}
+
+/* 규격: {ok:true, shortenUrl, landingUrl, productId, itemId} / {ok:false, error} */
+async function proxyFetchOnce(method, base, params, ms) {
+  let res;
+  try {
+    if (method === 'GET') {
+      const url = base + (base.indexOf('?') >= 0 ? '&' : '?') + new URLSearchParams(params).toString();
+      res = await fetchWithTimeout(url, { method: 'GET' }, ms);
+    } else {
+      res = await fetchWithTimeout(base, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: JSON.stringify(params)
+      }, ms);
+    }
+  } catch (e) {
+    const err = new Error('중계 응답 오류');
+    err.proxyCode = 'network';
+    throw err;
+  }
+  const text = await res.text();
+  let data = null;
+  try { data = JSON.parse(text); } catch (e) { data = null; }
+  if (data && data.ok && data.shortenUrl) return data;
+  const code = (data && data.error) || '';
+  const err = new Error(proxyReasonText(code));
+  err.proxyCode = code || ('http_' + res.status);
+  err.proxyHttpStatus = res.status;
+  throw err;
+}
+
+async function issueViaProxy(p) {
+  const cfg = coupangCfg();
+  const base = (cfg.proxyUrl || '').trim();
+  const params = {
+    token: (cfg.proxyToken || '').trim(),
+    productId: String(p.productId || '').replace(/[^0-9]/g, '')
+  };
+  const itemId = String(p.itemId || '').replace(/[^0-9]/g, '');
+  if (itemId) params.itemId = itemId;
+  if (!params.productId) throw new Error('상품번호가 없어요');
+  let lastErr = null;
+  try {
+    return await proxyFetchOnce('GET', base, params, PROXY_GET_MS);
+  } catch (e) {
+    lastErr = e;
+  }
+  try {
+    return await proxyFetchOnce('POST', base, params, PROXY_POST_MS);
+  } catch (e) {
+    lastErr = e;
+  }
+  throw lastErr;
+}
+
+/* 중계 주소가 있으면 중계 → (없으면) 직접 API */
+async function issueMyLinkForProduct(p) {
+  const cfg = coupangCfg();
+  if (proxyEnabled()) {
+    const data = await issueViaProxy(p);
+    return { short: data.shortenUrl, source: 'proxy' };
+  }
+  if (!cfg.accessKey || !cfg.secretKey) throw new Error('중계 주소나 파트너스 API 키가 없어요');
+  const short = await issueCoupangDeeplink(coupangTargetUrl(p));
+  return { short: short, source: 'api' };
+}
+
+function myLinkSourceLabel(src) {
+  if (src === 'proxy') return '자동 발급(중계)';
+  if (src === 'api') return '자동 발급';
+  return '직접 입력';
+}
+
 function coupangTargetUrl(p) {
   if (!p) return '';
   if (p.productUrl) return p.productUrl;
@@ -3814,21 +3963,22 @@ async function autoIssueMyLink(id) {
   if (p.platform !== 'coupang') { toast('쿠팡 상품에서만 자동 발급할 수 있어요'); return; }
   const target = coupangTargetUrl(p);
   if (!target) { toast('상품 주소가 없어 발급할 수 없어요'); showManualLinkFlow(id); return; }
-  const cfg = state.coupang || {};
-  if (!cfg.accessKey || !cfg.secretKey) {
+  const cfg = coupangCfg();
+  if (!proxyEnabled() && !(cfg.accessKey && cfg.secretKey)) {
     p.myLinkState = 'manual';
-    p.linkNote = '파트너스 API 키가 없어 수동 발급으로 안내해요';
+    p.linkNote = '중계 주소나 파트너스 API 키가 없어 수동 발급으로 안내해요';
     showManualLinkFlow(id);
-    toast('설정에서 API 키를 넣으면 자동 발급돼요 · 지금은 수동 흐름이에요');
+    toast('설정에서 중계 주소를 넣으면 버튼 한 번으로 발급돼요 · 지금은 수동 흐름이에요');
     return;
   }
-  toast('쿠팡 파트너스 API로 내 링크를 발급하는 중...');
+  toast(proxyEnabled() ? '중계 서버로 내 링크를 발급하는 중...' : '쿠팡 파트너스 API로 내 링크를 발급하는 중...');
   try {
-    const short = await issueCoupangDeeplink(target);
-    p.myLink = short;
-    p.myLinkSource = 'api';
+    const r = await issueMyLinkForProduct(p);
+    p.myLink = r.short;
+    p.myLinkSource = r.source;
     p.myLinkAt = new Date().toLocaleString('ko-KR');
     p.linkNote = '';
+    p.autoLinkError = '';
     p.manualOpen = false;
     p.myLinkState = 'auto';
     saveData(); renderBenchmarks();
@@ -3836,10 +3986,10 @@ async function autoIssueMyLink(id) {
   } catch (e) {
     p.myLinkState = 'manual';
     p.autoLinkError = e.message || '알 수 없는 오류';
-    p.linkNote = '자동 발급 실패 — 수동 발급으로 안내해요 (' + (e.message || '오류') + ')';
+    p.linkNote = '자동 발급 실패 — ' + (e.message || '오류') + ' · 수동 발급으로 안내해요';
     p.manualOpen = true;
     saveData(); renderBenchmarks();
-    toast('자동 발급이 막혀 수동 흐름을 열었어요 · 아래 안내를 따라 주세요');
+    toast('자동 발급 실패(' + (e.message || '오류') + ') · 수동 흐름을 열었어요');
   }
 }
 
@@ -3847,31 +3997,33 @@ async function autoIssueForActiveProduct() {
   const p = activeBenchmarkProduct;
   if (!p) return;
   if (p.platform !== 'coupang') { toast('쿠팡 상품에서만 자동 발급할 수 있어요'); return; }
-  const cfg = state.coupang || {};
-  if (!cfg.accessKey || !cfg.secretKey) {
-    toast('설정 화면에서 파트너스 API 키를 먼저 넣어 주세요');
+  const cfg = coupangCfg();
+  if (!proxyEnabled() && !(cfg.accessKey && cfg.secretKey)) {
+    toast('설정에서 중계 주소를 먼저 넣어 주세요 · 문제없이 자동 발급됩니다');
     go('settings');
     return;
   }
   const target = coupangTargetUrl(p);
-  toast('내 링크를 발급하는 중...');
+  toast(proxyEnabled() ? '중계 서버로 내 링크를 발급하는 중...' : '내 링크를 발급하는 중...');
   try {
-    const short = await issueCoupangDeeplink(target);
-    p.myLink = short;
-    p.myLinkSource = 'api';
+    const r = await issueMyLinkForProduct(p);
+    p.myLink = r.short;
+    p.myLinkSource = r.source;
     p.myLinkAt = new Date().toLocaleString('ko-KR');
     p.manualOpen = false;
     p.myLinkState = 'auto';
+    p.linkNote = '';
     const linkEl = document.getElementById('edLink');
-    if (linkEl) linkEl.value = short;
+    if (linkEl) linkEl.value = r.short;
     saveData(); renderEditorProductHelper(); renderBenchmarks();
     toast('내 제휴 링크를 발급해 링크 칸에 넣었어요');
   } catch (e) {
     p.myLinkState = 'manual';
     p.autoLinkError = e.message || '';
     p.manualOpen = true;
+    p.linkNote = '자동 발급 실패 — ' + (e.message || '오류');
     saveData(); renderEditorProductHelper(); renderBenchmarks();
-    toast('자동 발급이 막혔어요 · 보관함 카드의 수동 안내를 확인해 주세요');
+    toast('자동 발급 실패(' + (e.message || '오류') + ') · 보관함 카드의 수동 안내를 확인해 주세요');
   }
 }
 
@@ -3947,7 +4099,7 @@ function benchmarkProductHtml(b) {
     ? '원작자 링크예요. 그대로 쓰면 수수료가 원작자에게 가요 — 파트너스에서 같은 상품으로 내 링크를 다시 발급해 주세요.'
     : '원작자 링크예요. 그대로 쓰면 수수료가 원작자에게 가요 — 그 플랫폼 제휴 센터에서 같은 상품으로 내 링크를 다시 발급해 주세요.') + '</span>';
   const linkBadge = p.myLink
-    ? '<span class="badge badge-mint">내 링크 ✓ ' + (p.myLinkSource === 'api' ? '자동 발급' : '직접 입력') + '</span>'
+    ? '<span class="badge badge-mint">내 링크 ✓ ' + myLinkSourceLabel(p.myLinkSource) + '</span>'
     : '<span class="badge badge-warn">내 링크 없음</span>';
   const manualHtml = p.manualOpen ? (
     '<div style="margin-top:9px;border:1px dashed #fca5a5;background:#fff7f7;border-radius:10px;padding:10px;">' +
@@ -4072,7 +4224,7 @@ function renderEditorProductHelper() {
   const linkStat = document.getElementById('edProductLinkStatus');
   if (linkStat) {
     if (p.myLink) {
-      linkStat.innerHTML = '<span style="color:#047857;font-weight:700;">✅ 내 제휴 링크 있음 (' + (p.myLinkSource === 'api' ? '자동 발급' : '직접 입력') + ')</span> — 본문에 내 링크가 들어갑니다.';
+      linkStat.innerHTML = '<span style="color:#047857;font-weight:700;">✅ 내 제휴 링크 있음 (' + myLinkSourceLabel(p.myLinkSource) + ')</span> — 첫 댓글에 내 링크가 들어갑니다.';
     } else {
       linkStat.innerHTML = '<span style="color:#b45309;font-weight:700;">⚠️ 내 제휴 링크 없음</span> — 자동 발급하거나 파트너스에서 받은 내 링크를 링크 칸에 넣어 주세요. 원작자 링크는 쓰지 않아요.';
     }
