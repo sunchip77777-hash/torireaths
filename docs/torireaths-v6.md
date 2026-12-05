@@ -38,13 +38,16 @@
 - 발급은 `POST https://api-gateway.coupang.com/v2/providers/affiliate_open_api/apis/openapi/v1/deeplink`에 `{"coupangUrls":["https://www.coupang.com/vp/products/{productId}?itemId={itemId}"], "subId":"..."}`를 보내고 `data[0].shortenUrl`을 받는다.
 - 서명은 브라우저 Web Crypto로 CEA-HMAC: `datetime(yyMMdd'T'HHmmss'Z', GMT) + method + path`를 Secret Key로 HMAC-SHA256 → hex. 헤더 `Authorization: CEA algorithm=HmacSHA256, access-key=…, signed-date=…, signature=…`.
 - 키 발급 경로 안내를 설정 화면에도 넣었다: 쿠팡 파트너스 로그인 → 상단 추가 기능 → 파트너스 API.
-- **CORS 결과**: `api-gateway.coupang.com`은 `Access-Control-Allow-Origin`을 주지 않는다(OPTIONS는 404 + CORS 헤더 없음, POST 401에도 ACAO 없음). 따라서 GitHub Pages 브라우저에서 자동 발급은 브라우저 단계에서 막히고 `Failed to fetch`가 난다. 앱은 이 실패를 받아 **수동 발급 흐름**으로 자동 전환한다.
+- **CORS 결과(실제 시험)**: `api-gateway.coupang.com`은 `Access-Control-Allow-Origin`을 주지 않는다. curl로 OPTIONS(404, CORS 헤더 없음)와 POST 401(ACAO 없음)을 확인했고, 라이브 앱에서 더미 키로 `⚡ 내 링크 자동 발급`을 눌렀을 때 브라우저가 **`Failed to fetch`**로 막았다. 앱은 이 실패를 받아 수동 흐름을 자동으로 열었다. → **자동 발급은 현재 브라우저에서 불가능하며, 이는 예상된 결과다.** 쿠팡이 CORS를 열거나 서버 프록시를 두면 같은 코드가 그대로 동작한다.
+- 키는 이 브라우저 localStorage에만 있고 공개 리포지토리에는 없다. 다만 같은 기기를 쓰는 사람은 브라우저 저장소에서 키를 볼 수 있으니 개인 기기에서만 쓰는 것이 안전하다.
 - 수동 흐름: 카드에 `🔧 수동 발급 순서` 패널을 열고 ① 파트너스 링크 생성 페이지(`https://partners.coupang.com/#affiliate/ws/link`) 새 탭 ② 상품명·상품번호 복사 ③ `토리에 링크 요청` 문구를 복사해 준다. 발급한 링크를 카드의 내 링크 칸에 넣으면 이후 자동 발급과 똑같이 동작한다.
 - 카드·에디터에 `내 링크 ✓ 자동 발급 / 직접 입력` 또는 `내 링크 없음` 배지를 표시해 어느 경로인지 숨기지 않는다.
 
 ### 6. 글 생성 — 내 링크가 본문으로
 - 상품 정보가 있으면 본문 하단에 `🔗 상품 링크: {내 링크}` + 공정위 문구를 넣는다.
 - 내 링크가 없으면 `🔗 상품 링크: [내 제휴 링크 없음 — 발급 필요]`로 표시하고 **원작자 링크는 절대 넣지 않는다**.
+- 첫 댓글 템플릿에도 같은 링크가 들어가므로 본문·댓글 두 곳에 링크가 생긴다. 한 곳만 원하면 2단계의 본문 하단 체크를 끄거나 댓글 템플릿에서 `[제휴링크]`를 빼면 된다(히갱 님의 기존 방식은 첫 댓글 링크).
+- 벤치마킹을 바꿔 불러올 때 이전 상품의 제휴 링크가 링크 칸에 남지 않도록 새 상품의 내 링크(없으면 빈 값)로 덮어쓴다.
 
 ## 제약 (확인한 사실)
 - **쿠팡 상품 가격은 자동 수집이 막혀 있다.** `www.coupang.com/vp/products/…`는 데이터센터 IP에 403을 준다 — `r.jina.ai`, `api.allorigins.win`(522), `api.microlink.io`, `corsproxy.io`, `api.codetabs.com` 모두 실패. 브라우저에서 직접 `fetch`해도 CORS 헤더가 없어 읽을 수 없다. 그래서 앱은 상품 ID·옵션 ID·상품 페이지 주소까지만 저장하고 가격은 링크 미리보기 설명에 있을 때만 채운다.
@@ -76,6 +79,9 @@
 - 링크를 못 찾았던 예전 항목(`@sudal_pocket`) 카드에서 `🔗 첫 답글 링크 찾기` → `상품 9352662498 · 옵션 27746318853 · 작성자 첫 답글`을 찾아내고 "상품 링크를 찾았어요!"로 상태가 바뀜. (이 항목은 링크 미리보기에 상품명이 없어 상품명 자리만 비고, 에디터에서는 원글 첫 줄이 제목으로 들어감)
 - 폭 348px(아이폰 카드 폭)에서 상품 카드가 겹침·가로스크롤 없이 줄바꿈됨.
 - 인기검색어 탭이 정상 로드(구글 트렌드 10개) — v5 실시간 피드 회귀 없음.
+- 설정에서 더미 키(`TESTACCESS1234` / `TESTSECRET5678` / 서브ID `torireaths`) 저장 → `TEST••••••`로 마스킹되고 Secret 칸은 비워짐(다시 보이지 않음).
+- 그 키로 `⚡ 내 링크 자동 발급` → `자동 발급 실패 — 수동 발급으로 안내해요 (Failed to fetch)` + `🔧 수동 발급 순서` 패널(파트너스 링크 생성 열기 / 상품명·번호 복사 / `토리에 링크 요청` 문구) 자동 표시.
+- 내 링크가 있을 때 초안 본문 하단이 `🔗 상품 링크: https://link.coupang.com/a/testMyLink123` + 공정위 문구로 나오고, 첫 댓글에도 같은 링크·문구가 들어감.
 - 스크린샷: `docs/torireaths-v6/torireaths-v6-productcard-2026-12-05-121701.png`, `docs/torireaths-v6/torireaths-v6-editor-helper-2026-12-05-121807.png`, `docs/torireaths-v6/torireaths-v6-draft-footer-2026-12-05-121758.png` (작업공간 기준)
 - 기존 기능 회귀: 공유 단축 링크 풀기, 사진·영상 추출, 인기검색어/뉴스/인기글, 본문+댓글 복사, 페르소나 인라인 수정, 제휴 상품명 자동 채우기는 코드 경로를 바꾸지 않았다(초안 생성부에 하단 문구만 추가).
 
