@@ -33,6 +33,19 @@
   - 내 링크가 있을 때: 공정위 문구만(링크는 첫 댓글 템플릿에 이미 들어감)
 - 2단계의 체크박스 `본문 하단에 공정위 문구와 내 제휴 링크 자리를 넣어요`로 끌 수 있다(기본 켜짐). `🔄 다른 버전`으로 다시 써도 하단 문구는 유지된다.
 
+### 5. 쿠팡 파트너스 API — 내 링크 자동 발급
+- 설정 화면(`AI 키 · 백업`)에 **Access Key / Secret Key / 채널·서브ID** 칸을 두고 `state.coupang`에 저장한다. 저장된 키는 화면에 `abcd••••••`로 마스킹되고 Secret은 다시 보이지 않는다.
+- 발급은 `POST https://api-gateway.coupang.com/v2/providers/affiliate_open_api/apis/openapi/v1/deeplink`에 `{"coupangUrls":["https://www.coupang.com/vp/products/{productId}?itemId={itemId}"], "subId":"..."}`를 보내고 `data[0].shortenUrl`을 받는다.
+- 서명은 브라우저 Web Crypto로 CEA-HMAC: `datetime(yyMMdd'T'HHmmss'Z', GMT) + method + path`를 Secret Key로 HMAC-SHA256 → hex. 헤더 `Authorization: CEA algorithm=HmacSHA256, access-key=…, signed-date=…, signature=…`.
+- 키 발급 경로 안내를 설정 화면에도 넣었다: 쿠팡 파트너스 로그인 → 상단 추가 기능 → 파트너스 API.
+- **CORS 결과**: `api-gateway.coupang.com`은 `Access-Control-Allow-Origin`을 주지 않는다(OPTIONS는 404 + CORS 헤더 없음, POST 401에도 ACAO 없음). 따라서 GitHub Pages 브라우저에서 자동 발급은 브라우저 단계에서 막히고 `Failed to fetch`가 난다. 앱은 이 실패를 받아 **수동 발급 흐름**으로 자동 전환한다.
+- 수동 흐름: 카드에 `🔧 수동 발급 순서` 패널을 열고 ① 파트너스 링크 생성 페이지(`https://partners.coupang.com/#affiliate/ws/link`) 새 탭 ② 상품명·상품번호 복사 ③ `토리에 링크 요청` 문구를 복사해 준다. 발급한 링크를 카드의 내 링크 칸에 넣으면 이후 자동 발급과 똑같이 동작한다.
+- 카드·에디터에 `내 링크 ✓ 자동 발급 / 직접 입력` 또는 `내 링크 없음` 배지를 표시해 어느 경로인지 숨기지 않는다.
+
+### 6. 글 생성 — 내 링크가 본문으로
+- 상품 정보가 있으면 본문 하단에 `🔗 상품 링크: {내 링크}` + 공정위 문구를 넣는다.
+- 내 링크가 없으면 `🔗 상품 링크: [내 제휴 링크 없음 — 발급 필요]`로 표시하고 **원작자 링크는 절대 넣지 않는다**.
+
 ## 제약 (확인한 사실)
 - **쿠팡 상품 가격은 자동 수집이 막혀 있다.** `www.coupang.com/vp/products/…`는 데이터센터 IP에 403을 준다 — `r.jina.ai`, `api.allorigins.win`(522), `api.microlink.io`, `corsproxy.io`, `api.codetabs.com` 모두 실패. 브라우저에서 직접 `fetch`해도 CORS 헤더가 없어 읽을 수 없다. 그래서 앱은 상품 ID·옵션 ID·상품 페이지 주소까지만 저장하고 가격은 링크 미리보기 설명에 있을 때만 채운다.
 - 새 외부 서비스는 추가하지 않았다. 기존에 쓰던 `r.jina.ai`(원문 프록시)와 `api.allorigins.win`(대체 경로)만 사용한다.
