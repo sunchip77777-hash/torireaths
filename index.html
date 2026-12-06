@@ -374,6 +374,62 @@
   .queue-actions { display: flex; gap: 5px; margin-left: auto; }
   .queue-foot { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
 
+  /* v8: 보관함 선택 · 바로 발행 시간 잡기 */
+  .card.selected { border-color: var(--mint); box-shadow: 0 0 0 3px rgba(18,211,157,0.12); }
+  .pick-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .pick-cb { width: 20px; height: 20px; accent-color: #12d39d; flex-shrink: 0; margin: 0; }
+  .status-sel { padding: 5px 7px; border: 1px solid var(--border); border-radius: 8px; font-size: 12px; font-weight: 700; background: #fff; }
+  .sel-bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    display: none; align-items: center; gap: 6px; flex-wrap: nowrap;
+    background: #111827; color: #fff; padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 24px rgba(16,24,40,0.18);
+  }
+  .sel-bar.show { display: flex; }
+  .sel-bar .sel-count { font-weight: 800; font-size: 13px; margin-right: auto; white-space: nowrap; }
+  .sel-bar .sel-btn-clear { color: #d1d5db; font-size: 12px; font-weight: 700; padding: 8px 4px; white-space: nowrap; }
+  .sel-bar .btn { padding: 8px 11px; font-size: 12px; white-space: nowrap; }
+  .sel-menu {
+    display: none; position: absolute; left: 12px; bottom: calc(100% + 6px);
+    background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 6px;
+    box-shadow: 0 8px 24px rgba(16,24,40,0.18); flex-direction: column; gap: 2px; min-width: 140px;
+  }
+  .sel-menu.show { display: flex; }
+  .sel-menu button { text-align: left; padding: 8px 10px; border-radius: 8px; font-size: 13px; font-weight: 700; color: #374151; }
+  .sel-menu button:hover { background: var(--mint-soft); color: #047857; }
+  body.has-sel .main { padding-bottom: calc(170px + env(safe-area-inset-bottom)); }
+
+  .sheet-backdrop {
+    position: fixed; inset: 0; z-index: 90; display: none;
+    background: rgba(17,24,39,0.45); align-items: flex-end; justify-content: center;
+  }
+  .sheet-backdrop.show { display: flex; }
+  .sheet {
+    width: 100%; max-width: 560px; background: #fff; border-radius: 20px 20px 0 0;
+    max-height: 92vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 12px 16px calc(18px + env(safe-area-inset-bottom));
+    animation: sheetUp .2s ease;
+  }
+  @keyframes sheetUp { from { transform: translateY(26px); opacity: .5; } to { transform: none; opacity: 1; } }
+  .sheet-grab { width: 40px; height: 4px; border-radius: 999px; background: #d1d5db; margin: 0 auto 10px; }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sheet-title { font-size: 16px; font-weight: 800; }
+  .sheet-sub { font-size: 12px; color: var(--muted); margin: 4px 0 12px; }
+  .sheet-close { font-size: 20px; line-height: 1; color: var(--muted); padding: 6px 8px; }
+  .sheet .field { margin-bottom: 12px; }
+  .sheet .input { font-size: 15px; }
+  .quick-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .chip-btn { padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border); background: #fff; font-size: 12px; font-weight: 700; color: #374151; }
+  .chip-btn.on { background: var(--mint-soft); border-color: var(--mint); color: #047857; }
+  .sheet-prev { display: flex; flex-direction: column; gap: 6px; }
+  .sheet-foot { display: flex; gap: 8px; margin-top: 16px; }
+  .sheet-foot .btn { flex: 1; padding: 12px 10px; font-size: 14px; }
+  .sheet-empty { font-size: 12px; color: var(--muted); padding: 12px; text-align: center; border: 1px dashed var(--border); border-radius: 10px; }
+
+  @media (max-width: 900px) {
+    .sel-bar { bottom: calc(54px + env(safe-area-inset-bottom)); padding-bottom: 10px; border-radius: 14px 14px 0 0; }
+  }
+
   @media (max-width: 600px) {
     .live-row, .news-row { flex-wrap: wrap; }
     .live-actions { width: 100%; justify-content: flex-end; }
@@ -786,6 +842,7 @@
             <button class="btn btn-outline btn-sm" onclick="setPostFilter('draft', this)">임시저장</button>
             <button class="btn btn-outline btn-sm" onclick="setPostFilter('scheduled', this)">예약 대기</button>
             <button class="btn btn-outline btn-sm" onclick="setPostFilter('published', this)">발행 완료</button>
+            <button class="btn btn-outline btn-sm" id="postSelectAllBtn" onclick="toggleSelectAllVisible()">☑ 보이는 글 전체 선택</button>
           </div>
           <input class="input" style="max-width:240px;" id="postSearch" placeholder="본문·계정 검색" oninput="renderPosts()" />
         </div>
@@ -1184,6 +1241,22 @@
   </main>
 </div>
 
+<div class="sel-bar" id="selBar">
+  <span class="sel-count" id="selCount">0개 선택</span>
+  <button class="btn btn-primary" onclick="openSeqSheetFromSelection()">⏱ 순차 발행 잡기</button>
+  <button class="btn btn-outline" onclick="toggleBulkStatusMenu()">상태 변경</button>
+  <button class="sel-btn-clear" onclick="clearPostSelection()">선택 해제</button>
+  <div class="sel-menu" id="selMenu">
+    <button onclick="setSelectedStatus('draft')">임시저장으로</button>
+    <button onclick="setSelectedStatus('scheduled')">예약 대기로</button>
+    <button onclick="setSelectedStatus('published')">발행 완료로</button>
+  </div>
+</div>
+
+<div class="sheet-backdrop" id="seqSheetBackdrop" onclick="if(event.target===this)closeSeqSheet()">
+  <div class="sheet" id="seqSheet" role="dialog" aria-modal="true" aria-labelledby="seqSheetTitle"></div>
+</div>
+
 <nav class="mobile-tabs">
   <button class="active" data-page="home" onclick="go('home')">🏠<span>홈</span></button>
   <button data-page="editor" onclick="go('editor')">✨<span>에디터</span></button>
@@ -1290,6 +1363,8 @@ let activeBenchmarkId = null;
 let activeBenchmarkProduct = null;   // v6: 벤치마킹 원문 첫 답글에서 찾은 상품 정보
 let manualBmMedia = [];
 let postFilter = 'all';
+let selectedPostIds = new Set();   // v8: 보관함에서 고른 글 id
+let seqSheetState = null;          // v8: 순차 발행 시간 잡기 시트 상태
 let editingPersonaId = null;
 let editorSource = '';   // '' | 'topic' | 'news' | 'benchmark' — 에디터에 마지막으로 채운 출처
 const STYLE_OPTIONS = [
@@ -1355,6 +1430,7 @@ function go(page) {
   if (page === 'trends') renderTrendsPage();
   if (page === 'pricecard') renderPriceCardInit();
   if (page === 'settings') { document.getElementById('setGeminiKey').value = state.geminiKey || ''; renderCoupangSettings(); }
+  updateSelBar();
 }
 
 function refreshStats() {
@@ -2094,6 +2170,89 @@ function setPostFilter(f, btn) {
   });
   renderPosts();
 }
+/* ---------- v8: 보관함 선택 · 바로 발행 시간 잡기 ---------- */
+function visiblePosts() {
+  const q = (document.getElementById('postSearch').value || '').toLowerCase();
+  const accSel = document.getElementById('postAccFilter');
+  const accVal = accSel ? accSel.value : '';
+  return state.posts.filter(p => {
+    if (postFilter !== 'all' && p.status !== postFilter) return false;
+    if (accVal && p.handle !== accVal) return false;
+    if (q && !String(p.body || '').toLowerCase().includes(q) && !String(p.handle || '').toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+function selectedPosts() {
+  return state.posts.filter(p => selectedPostIds.has(p.id));
+}
+function togglePostSelect(id) {
+  if (selectedPostIds.has(id)) selectedPostIds.delete(id);
+  else selectedPostIds.add(id);
+  renderPosts();
+}
+function clearPostSelection() {
+  selectedPostIds.clear();
+  renderPosts();
+}
+function toggleSelectAllVisible() {
+  const vis = visiblePosts();
+  const allOn = vis.length > 0 && vis.every(p => selectedPostIds.has(p.id));
+  if (allOn) vis.forEach(p => selectedPostIds.delete(p.id));
+  else vis.forEach(p => selectedPostIds.add(p.id));
+  renderPosts();
+}
+function updateSelBar() {
+  const bar = document.getElementById('selBar');
+  if (!bar) return;
+  const n = selectedPosts().length;
+  const page = document.getElementById('page-posts');
+  const show = n > 0 && !!page && page.classList.contains('active');
+  bar.classList.toggle('show', show);
+  if (document.body && document.body.classList) document.body.classList.toggle('has-sel', show);
+  const cnt = document.getElementById('selCount');
+  if (cnt) cnt.textContent = `${n}개 선택`;
+  const allBtn = document.getElementById('postSelectAllBtn');
+  if (allBtn) {
+    const vis = visiblePosts();
+    const allOn = vis.length > 0 && vis.every(p => selectedPostIds.has(p.id));
+    allBtn.textContent = allOn ? '☐ 선택 해제' : '☑ 보이는 글 전체 선택';
+  }
+  if (!show) {
+    const menu = document.getElementById('selMenu');
+    if (menu) menu.classList.remove('show');
+  }
+}
+function toggleBulkStatusMenu() {
+  const menu = document.getElementById('selMenu');
+  if (menu) menu.classList.toggle('show');
+}
+function setSelectedStatus(st) {
+  const list = selectedPosts();
+  if (!list.length) return;
+  list.forEach(p => {
+    p.status = st;
+    if (st === 'scheduled' && !p.time) {
+      p.time = defaultSeqBase();
+      p.commentTime = addMinutesIso(p.time, seqSettings().commentGapMin);
+    }
+  });
+  saveData();
+  renderPosts();
+  toast(`${list.length}건 · ${statusLabel(st)}로 바꿨어요`);
+}
+function setPostStatus(id, st) {
+  const p = state.posts.find(x => x.id === id);
+  if (!p || ['draft', 'scheduled', 'published'].indexOf(st) === -1) return;
+  p.status = st;
+  let extra = '';
+  if (st === 'scheduled' && !p.time) {
+    p.time = defaultSeqBase();
+    p.commentTime = addMinutesIso(p.time, seqSettings().commentGapMin);
+    extra = ` · ${fmtHM(p.time)}`;
+  }
+  saveData(); renderPosts();
+  toast(`${statusLabel(st)}로 바꿨어요${extra}`);
+}
 function renderPosts() {
   const q = (document.getElementById('postSearch').value || '').toLowerCase();
   const accSel = document.getElementById('postAccFilter');
@@ -2111,29 +2270,30 @@ function renderPosts() {
   if (sumEl) {
     sumEl.innerHTML = `오늘 올릴 글 <b style="color:#059669;">${todayPosts.length}건</b> · 예약 대기 <b>${scheduled.length}건</b>` +
       (overdue.length ? ` · <span style="color:#b45309;">시간 지난 예약 ${overdue.length}건</span>` : '') +
-      ` · 임시저장 <b>${state.posts.filter(p => p.status === 'draft').length}건</b>`;
+      ` · 임시저장 <b>${state.posts.filter(p => p.status === 'draft').length}건</b>` +
+      (selectedPosts().length ? ` · 선택 <b>${selectedPosts().length}건</b>` : '');
   }
   renderPublishQueue();
   startQueueTicker();
 
-  const list = state.posts.filter(p => {
-    if (postFilter !== 'all' && p.status !== postFilter) return false;
-    if (accVal && p.handle !== accVal) return false;
-    if (q && !p.body.toLowerCase().includes(q) && !p.handle.toLowerCase().includes(q)) return false;
-    return true;
-  });
+  const list = visiblePosts();
   const wrap = document.getElementById('postsList');
   if (!list.length) {
     wrap.innerHTML = `<div class="card" style="grid-column:1/-1;text-align:center;color:var(--muted);padding:36px;">해당하는 게시물이 없어요.</div>`;
+    updateSelBar();
     return;
   }
   wrap.innerHTML = list.map(p => {
     const st = p.stats || {};
     const isSched = p.status === 'scheduled';
     const late = isSched && (p.time || '').slice(0, 16) && (p.time || '').slice(0, 16) < nowIso.slice(0, 16);
-    return `<div class="card">
+    const sel = selectedPostIds.has(p.id);
+    return `<div class="card${sel ? ' selected' : ''}" id="postCard_${p.id}">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;flex-wrap:wrap;">
-        <span style="font-weight:800;font-size:13px;">${esc(p.handle)}${(p.seq && p.seqTotal > 1) ? ` <span class="badge badge-purple">#${p.seq}</span>` : ''}</span>
+        <div class="pick-wrap">
+          <input type="checkbox" class="pick-cb" ${sel ? 'checked' : ''} onchange="togglePostSelect('${p.id}')" aria-label="이 글 선택" />
+          <span style="font-weight:800;font-size:13px;">${esc(p.handle)}${(p.seq && p.seqTotal > 1) ? ` <span class="badge badge-purple">#${p.seq}</span>` : ''}</span>
+        </div>
         <span style="display:flex;gap:6px;align-items:center;">
           <span class="badge ${p.status === 'published' ? 'badge-mint' : p.status === 'scheduled' ? 'badge-blue' : 'badge-warn'}">${statusLabel(p.status)}</span>
           ${late ? '<span class="badge badge-warn">시간 지남</span>' : ''}
@@ -2150,17 +2310,23 @@ function renderPosts() {
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-top:10px;">
         <span style="font-size:11px;color:var(--muted);">${esc(postTimeLine(p))}</span>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
           <button class="btn btn-outline btn-sm" onclick="copyPost('${p.id}','body')">본문</button>
           ${p.comment ? `<button class="btn btn-outline btn-sm" onclick="copyPost('${p.id}','comment')">댓글</button>` : ''}
           <button class="btn btn-soft btn-sm" onclick="copyPost('${p.id}','both')">본문+댓글</button>
           <button class="btn btn-outline btn-sm" onclick="downloadPostIcs('${p.id}')">📅 캘린더</button>
-          <button class="btn btn-soft btn-sm" onclick="cyclePostStatus('${p.id}')">상태변경</button>
+          <button class="btn btn-soft btn-sm" onclick="openSeqSheet(['${p.id}'])">${isSched ? '⏱ 다시 잡기' : '⏱ 시간 잡기'}</button>
+          <select class="status-sel" onchange="setPostStatus('${p.id}', this.value)" aria-label="발행 상태">
+            <option value="draft" ${p.status === 'draft' ? 'selected' : ''}>임시저장</option>
+            <option value="scheduled" ${p.status === 'scheduled' ? 'selected' : ''}>예약 대기</option>
+            <option value="published" ${p.status === 'published' ? 'selected' : ''}>발행 완료</option>
+          </select>
           <button class="btn btn-danger btn-sm" onclick="deletePost('${p.id}')">삭제</button>
         </div>
       </div>
     </div>`;
   }).join('');
+  updateSelBar();
 }
 /* ---------- v7: 오늘 발행 큐 ---------- */
 let queueTimer = null;
@@ -2201,6 +2367,7 @@ function renderPublishQueue() {
   const wrap = document.getElementById('publishQueueWrap');
   if (!wrap) return;
   const posts = todayQueuePosts();
+  const latePosts = lateQueuePosts();
   if (!posts.length) {
     wrap.innerHTML = `<div class="card queue-card">
       <div class="queue-head">
@@ -2224,6 +2391,7 @@ function renderPublishQueue() {
         <div class="queue-sub">${nextRow ? `다음: ${fmtHM(nextRow.at)} ${nextRow.kind === 'body' ? '본문' : '댓글'} ${esc(nextRow.handle)}` : '오늘 남은 발행이 없어요'} · 30초마다 자동 갱신</div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        ${latePosts.length ? `<button class="btn btn-primary btn-sm" onclick="rebookLateQueue()">⏱ 지난 예약 다시 잡기 ${latePosts.length}건</button>` : ''}
         <button class="btn btn-outline btn-sm" onclick="downloadTodayIcs()">📅 오늘 전체 캘린더</button>
         <button class="btn btn-soft btn-sm" onclick="renderPublishQueue()">🔄 새로고침</button>
       </div>
@@ -2246,6 +2414,22 @@ function renderPublishQueue() {
       return `<button class="btn btn-outline btn-sm" onclick="downloadBatchIcs('${esc(b)}')">📅 이 묶음 ${n}건 캘린더</button>`;
     }).join('')}</div>` : ''}
   </div>`;
+}
+function lateQueuePosts() {
+  const nowIso = localIsoMinute(new Date()).slice(0, 16);
+  const today = todayQueuePosts();
+  const late = today.filter(p => p.time && String(p.time).slice(0, 16) < nowIso);
+  const bids = Array.from(new Set(late.map(p => p.batchId).filter(Boolean)));
+  const out = [];
+  today.forEach(p => {
+    if (late.indexOf(p) > -1 || (p.batchId && bids.indexOf(p.batchId) > -1)) out.push(p);
+  });
+  return out;
+}
+function rebookLateQueue() {
+  const posts = lateQueuePosts();
+  if (!posts.length) { toast('지난 예약이 없어요'); return; }
+  openSeqSheet(posts.map(p => p.id));
 }
 function startQueueTicker() {
   if (queueTimer) return;
@@ -2273,6 +2457,190 @@ function postTimeLine(p) {
   return t + ' 발행 · 댓글 ' + short;
 }
 
+/* ---------- v8: 순차 발행 시간 잡기 시트 ---------- */
+function defaultSeqBase() {
+  const d = new Date(Date.now() + 10 * 60000);
+  d.setSeconds(0, 0);
+  d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5);
+  return localIsoMinute(d);
+}
+function seqOrderForPosts(posts) {
+  const pref = (seqSettings().accountOrder || []).map(id => {
+    const a = state.accounts.find(x => x.id === id);
+    return a ? a.handle : null;
+  }).filter(Boolean);
+  const handles = [];
+  posts.forEach(p => { if (handles.indexOf(p.handle) === -1) handles.push(p.handle); });
+  const firstTime = h => {
+    const times = posts.filter(p => p.handle === h).map(p => p.time || '').filter(Boolean).sort();
+    return times.length ? times[0] : '9999';
+  };
+  return handles.slice().sort((a, b) => {
+    const ia = pref.indexOf(a), ib = pref.indexOf(b);
+    const ra = ia === -1 ? 9999 : ia, rb = ib === -1 ? 9999 : ib;
+    if (ra !== rb) return ra - rb;
+    const ta = firstTime(a), tb = firstTime(b);
+    if (ta !== tb) return ta < tb ? -1 : 1;
+    return handles.indexOf(a) - handles.indexOf(b);
+  });
+}
+function sheetOrderedPosts() {
+  if (!seqSheetState) return [];
+  const byHandle = {};
+  seqSheetState.ids.map(id => state.posts.find(p => p.id === id)).filter(Boolean).forEach(p => {
+    (byHandle[p.handle] = byHandle[p.handle] || []).push(p);
+  });
+  const out = [];
+  seqSheetState.order.forEach(h => {
+    // 같은 핸들이 여러 개면 저장 시각이 큰(나중) 글부터
+    (byHandle[h] || []).slice().sort((a, b) => String(b.time || '').localeCompare(String(a.time || ''))).forEach(p => out.push(p));
+  });
+  Object.keys(byHandle).forEach(h => {
+    if (seqSheetState.order.indexOf(h) === -1) byHandle[h].forEach(p => out.push(p));
+  });
+  return out;
+}
+function openSeqSheetFromSelection() {
+  openSeqSheet(selectedPosts().map(p => p.id));
+}
+function openSeqSheet(ids, opts) {
+  const posts = (ids || []).map(id => state.posts.find(p => p.id === id)).filter(Boolean);
+  if (!posts.length) { toast('먼저 글을 골라 주세요'); return; }
+  const s = seqSettings();
+  seqSheetState = {
+    ids: posts.map(p => p.id),
+    base: (opts && opts.base) || defaultSeqBase(),
+    accGap: seqClamp((opts && opts.accGap) || s.accountGapMin, 1, 120, 15),
+    commentGap: seqClamp((opts && opts.commentGap) || s.commentGapMin, 1, 30, 4),
+    order: seqOrderForPosts(posts)
+  };
+  if (document.body && document.body.style) document.body.style.overflow = 'hidden';
+  const bd = document.getElementById('seqSheetBackdrop');
+  if (bd) bd.classList.add('show');
+  renderSeqSheet();
+}
+function closeSeqSheet() {
+  const bd = document.getElementById('seqSheetBackdrop');
+  if (bd) bd.classList.remove('show');
+  if (document.body && document.body.style) document.body.style.overflow = '';
+  seqSheetState = null;
+  updateSelBar();
+}
+function seqSetBase(v) {
+  if (!seqSheetState || !v) return;
+  seqSheetState.base = v;
+  renderSeqSheet();
+}
+function seqSetGap(n) {
+  if (!seqSheetState) return;
+  seqSheetState.accGap = seqClamp(n, 1, 120, 15);
+  renderSeqSheet();
+}
+function seqSetCommentGap(n) {
+  if (!seqSheetState) return;
+  seqSheetState.commentGap = seqClamp(n, 1, 30, 4);
+  renderSeqSheet();
+}
+function seqMoveHandle(handle, dir) {
+  if (!seqSheetState) return;
+  const o = seqSheetState.order;
+  const i = o.indexOf(handle), j = i + dir;
+  if (i < 0 || j < 0 || j >= o.length) return;
+  const tmp = o[i]; o[i] = o[j]; o[j] = tmp;
+  renderSeqSheet();
+}
+function renderSeqSheet() {
+  const box = document.getElementById('seqSheet');
+  if (!box || !seqSheetState) return;
+  const st = seqSheetState;
+  const posts = sheetOrderedPosts();
+  const total = posts.length;
+  const nAcc = st.order.length;
+  const span = total > 1 ? (total - 1) * st.accGap : 0;
+  const lastComment = addMinutesIso(addMinutesIso(st.base, span), st.commentGap);
+  const rows = posts.map((p, i) => {
+    const hIdx = st.order.indexOf(p.handle);
+    const firstOfGroup = posts.findIndex(x => x.handle === p.handle) === i;
+    const t = addMinutesIso(st.base, i * st.accGap);
+    const ct = addMinutesIso(t, st.commentGap);
+    return `<div class="seq-prev-row">
+      <span class="seq-seq">${i + 1}</span>
+      <div class="seq-prev-main">
+        <div class="seq-prev-handle">${esc(p.handle)}</div>
+        <div class="seq-prev-time">본문 <b>${fmtHM(t)}</b>${p.comment ? ` → 댓글 <b>${fmtHM(ct)}</b>` : ' <span>(댓글 없음)</span>'}</div>
+      </div>
+      ${firstOfGroup && nAcc > 1 ? `<span class="seq-move">
+        <button class="btn btn-outline btn-sm" onclick="seqMoveHandle('${esc(p.handle)}', -1)" ${hIdx <= 0 ? 'disabled' : ''} aria-label="계정 위로">↑</button>
+        <button class="btn btn-outline btn-sm" onclick="seqMoveHandle('${esc(p.handle)}', 1)" ${hIdx >= nAcc - 1 ? 'disabled' : ''} aria-label="계정 아래로">↓</button>
+      </span>` : ''}
+    </div>`;
+  }).join('');
+  const gapChip = (n) => `<button class="chip-btn ${st.accGap === n ? 'on' : ''}" onclick="seqSetGap(${n})">${n}분</button>`;
+  const comChip = (n) => `<button class="chip-btn ${st.commentGap === n ? 'on' : ''}" onclick="seqSetCommentGap(${n})">${n}분</button>`;
+  box.innerHTML = `
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <div class="sheet-title" id="seqSheetTitle">⏱ 순차 발행 잡기</div>
+      <button class="sheet-close" onclick="closeSeqSheet()" aria-label="닫기">✕</button>
+    </div>
+    <div class="sheet-sub">${total}건 · 계정 ${nAcc}개 · 본문 ${fmtHM(st.base)} 시작</div>
+    <div class="field">
+      <label>시작 일시</label>
+      <input type="datetime-local" class="input" id="seqBase" value="${esc(st.base)}" onchange="seqSetBase(this.value)" />
+      <div class="quick-row">
+        <button class="chip-btn" onclick="seqSetBase(defaultSeqBase())">지금 +10분</button>
+        <button class="chip-btn" onclick="seqSetBase(addMinutesIso(defaultSeqBase(), 20))">+30분</button>
+        <button class="chip-btn" onclick="seqSetBase(addMinutesIso(defaultSeqBase(), 50))">+1시간</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>계정 간 간격 (분)</label>
+      <input type="number" class="input" id="seqAccGap" min="1" max="120" value="${st.accGap}" onchange="seqSetGap(this.value)" />
+      <div class="quick-row">${[10, 15, 20].map(gapChip).join('')}</div>
+    </div>
+    <div class="field">
+      <label>본문 → 댓글 간격 (분)</label>
+      <input type="number" class="input" id="seqCommentGap" min="1" max="30" value="${st.commentGap}" onchange="seqSetCommentGap(this.value)" />
+      <div class="quick-row">${[3, 4, 5].map(comChip).join('')}</div>
+    </div>
+    <div class="field" style="margin-bottom:6px;">
+      <label>계정 순서 <span style="font-weight:600;color:var(--muted);font-size:11px;">↑↓로 바꾸면 시각이 다시 계산돼요</span></label>
+      <div class="sheet-prev">${rows || '<div class="sheet-empty">고른 글이 없어요</div>'}</div>
+    </div>
+    <div class="seq-foot">마지막 댓글 <b>${fmtHM(lastComment)}</b> · 약 ${span + st.commentGap}분 걸려요</div>
+    <div class="sheet-foot">
+      <button class="btn btn-outline" onclick="closeSeqSheet()">취소</button>
+      <button class="btn btn-primary" onclick="applySeqSheet()">이대로 예약 잡기</button>
+    </div>`;
+}
+function applySeqSheet() {
+  if (!seqSheetState) return;
+  const posts = sheetOrderedPosts();
+  if (!posts.length) { closeSeqSheet(); return; }
+  const st = seqSheetState;
+  const batchId = 'batch_' + Date.now();
+  const total = posts.length;
+  posts.forEach((p, i) => {
+    const t = addMinutesIso(st.base, i * st.accGap);
+    p.time = t;
+    p.commentTime = addMinutesIso(t, st.commentGap);
+    p.seq = i + 1;
+    p.seqTotal = total;
+    p.batchId = batchId;
+    p.status = 'scheduled';
+    p.bodyDone = false;
+    p.commentDone = false;
+    p.accountGapMin = st.accGap;
+    p.commentGapMin = st.commentGap;
+  });
+  state.settings = Object.assign(seqSettings(), { accountGapMin: st.accGap, commentGapMin: st.commentGap });
+  saveData();
+  closeSeqSheet();
+  selectedPostIds.clear();
+  renderPosts();
+  toast(`${total}건 예약 완료 · ${fmtHM(st.base)} 시작`);
+}
+
 function copyPost(id, part) {
   const p = state.posts.find(x => x.id === id);
   if (!p) return;
@@ -2290,6 +2658,7 @@ function cyclePostStatus(id) {
 }
 function deletePost(id) {
   state.posts = state.posts.filter(x => x.id !== id);
+  selectedPostIds.delete(id);
   saveData(); renderPosts(); toast('삭제됐어요');
 }
 
