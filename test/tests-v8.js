@@ -98,7 +98,7 @@ var b = defaultSeqBase();
 var bd = new Date(b);
 ok(bd.getMinutes() % 5 === 0, '기본 시작 5분 단위', b);
 var diffMin = (bd.getTime() - Date.now()) / 60000;
-ok(diffMin >= 9.9 && diffMin <= 15.1, '기본 시작 지금+10~15분', diffMin);
+ok(diffMin >= 8.9 && diffMin <= 15.1, '기본 시작 지금+10~15분', diffMin);   // 5분 단위로 내림이라 구간 끝(예: 14:15:57)에는 9분대
 
 /* ---- 7) 지난 예약 다시 잡기 ---- */
 var past = localIsoMinute(new Date(Date.now() - 20 * 60000));

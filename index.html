@@ -3624,6 +3624,10 @@ function handleThreadsCallback() {
       return;
     }
     const d = res.data || {};
+    if (!d.username || !d.access_token || !d.user_id) {
+      showThreadsModal('<div class="sheet-title">연결 응답이 비어 있어요</div><p style="font-size:13px;line-height:1.7;">중계 서버가 username·access_token을 돌려주지 않았어요. 스크립트가 v9인지, 앱 ID·시크릿이 맞는지 확인해 주세요.</p>' + threadsDetailText(res));
+      return;
+    }
     threadsStoreLink(acc.id, d);
     go('accounts');
     renderAccounts();
@@ -3725,6 +3729,10 @@ function publishPostNow(id) {
       return;
     }
     const d = res.data || {};
+    if (!d.thread_id) {
+      showThreadsModal('<div class="sheet-title">발행 응답이 비어 있어요</div><p style="font-size:13px;line-height:1.7;">중계 서버가 게시물 id를 돌려주지 않았어요. 스레드 쪽에서 실제로 올라갔는지 먼저 확인해 주세요.</p>' + threadsDetailText(res));
+      return;
+    }
     p.threads = { threadId: d.thread_id || '', url: d.url || '', publishedAt: new Date().toISOString(), replyOk: !!d.reply_ok };
     p.status = 'published';
     p.bodyDone = true;
@@ -3762,6 +3770,10 @@ function schedulePostToRelay(id) {
       return;
     }
     const d = res.data || {};
+    if (!d.job_id) {
+      showThreadsModal('<div class="sheet-title">예약 응답이 비어 있어요</div><p style="font-size:13px;line-height:1.7;">중계 서버가 예약 번호를 돌려주지 않았어요. 스크립트가 v9인지 확인해 주세요.</p>' + threadsDetailText(res));
+      return;
+    }
     p.relayJob = { jobId: d.job_id || '', at: d.at || '', status: 'pending' };
     p.relayError = '';
     saveData(); renderPosts();
