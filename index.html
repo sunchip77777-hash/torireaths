@@ -467,7 +467,10 @@
     <div class="brand-logo" style="width:28px;height:28px;font-size:13px;">T</div>
     토리레쓰
   </div>
-  <button class="btn btn-primary btn-sm" onclick="go('editor')">✨ 새 글 쓰기</button>
+  <div style="display:flex;align-items:center;gap:6px;">
+    <button class="btn btn-outline btn-sm" onclick="go('settings')" aria-label="설정 · AI 키 · 백업">⚙️</button>
+    <button class="btn btn-primary btn-sm" onclick="go('editor')">✨ 새 글 쓰기</button>
+  </div>
 </div>
 
 <div class="app">
@@ -495,8 +498,8 @@
 
     <div class="sidebar-footer">
       <div class="status-pill" id="sidebarStatus">● 계정 0개</div>
-      <div>로컬 저장 · 내 브라우저에만</div>
-      <div class="ver-badge">v5 · 라이브 피드</div>
+      <div>로컬 저장 · 스레드 토큰만 중계 서버</div>
+      <div class="ver-badge">v9 · 스레드 자동 발행</div>
     </div>
   </aside>
 
