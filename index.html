@@ -425,6 +425,18 @@
   .sheet-foot { display: flex; gap: 8px; margin-top: 16px; }
   .sheet-foot .btn { flex: 1; padding: 12px 10px; font-size: 14px; }
   .sheet-empty { font-size: 12px; color: var(--muted); padding: 12px; text-align: center; border: 1px dashed var(--border); border-radius: 10px; }
+  .mode-tabs { display: flex; gap: 4px; background: #f3f4f6; border-radius: 12px; padding: 4px; margin-bottom: 12px; }
+  .mode-tab { flex: 1; padding: 9px 6px; border-radius: 9px; font-size: 13px; font-weight: 800; color: #6b7280; }
+  .mode-tab.on { background: #fff; color: #047857; box-shadow: 0 1px 3px rgba(16,24,40,.1); }
+  .gap-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .step-btn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border); background: #fff; font-size: 18px; font-weight: 800; color: #047857; line-height: 1; }
+  .step-btn:disabled { opacity: .35; }
+  .step-val { min-width: 62px; text-align: center; font-weight: 800; font-size: 14px; }
+  .order-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 8px; font-size: 12px; font-weight: 800; }
+  .order-chip { background: var(--mint-soft); color: #047857; border-radius: 8px; padding: 4px 8px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .order-arrow { color: var(--muted); font-weight: 700; }
+  .round-tag { background: #f3f4f6; color: #4b5563; border-radius: 6px; padding: 1px 5px; font-size: 10px; font-weight: 800; margin-left: 4px; }
+  .now-note { font-size: 12px; color: #047857; background: var(--mint-soft); border: 1px solid #a7f3d0; border-radius: 10px; padding: 10px 12px; }
 
   @media (max-width: 900px) {
     .sel-bar { bottom: calc(54px + env(safe-area-inset-bottom)); padding-bottom: 10px; border-radius: 14px 14px 0 0; }
@@ -1283,7 +1295,7 @@ const DEFAULT_DATA = {
   coupang: { accessKey: '', secretKey: '', channel: '', proxyUrl: '', proxyToken: '' },
   linkPreview: false,
   accounts: [],
-  settings: { sequential: true, accountGapMin: 15, commentGapMin: 4, accountOrder: [] },
+  settings: { sequential: true, accountGapMin: 15, commentGapMin: 4, sameAccountGapHour: 3, accountOrder: [] },
   personas: [
     {
       id: 'p1',
@@ -1385,7 +1397,7 @@ function loadData() {
     if (!raw) return structuredClone(DEFAULT_DATA);
     const parsed = JSON.parse(raw);
     const merged = { ...structuredClone(DEFAULT_DATA), ...parsed };
-    merged.settings = Object.assign({ sequential: true, accountGapMin: 15, commentGapMin: 4, accountOrder: [] }, merged.settings || {});
+    merged.settings = Object.assign({ sequential: true, accountGapMin: 15, commentGapMin: 4, sameAccountGapHour: 3, accountOrder: [] }, merged.settings || {});
     // 기존 저장 데이터에 styleType이 없는 기본 페르소나 보정
     merged.personas = (merged.personas || []).map(p => {
       if (!p.styleType) {
@@ -2012,6 +2024,7 @@ function seqSettings() {
     sequential: s.sequential !== false,
     accountGapMin: seqClamp(s.accountGapMin, 1, 120, 15),
     commentGapMin: seqClamp(s.commentGapMin, 1, 30, 4),
+    sameAccountGapHour: seqClamp(s.sameAccountGapHour, 1, 12, 3),
     accountOrder: Array.isArray(s.accountOrder) ? s.accountOrder.slice() : []
   };
 }
@@ -2238,7 +2251,7 @@ function setSelectedStatus(st) {
   });
   saveData();
   renderPosts();
-  toast(`${list.length}건 · ${statusLabel(st)}로 바꿨어요`);
+  toast(`${list.length}건 · ${statusLabel(st)} 상태로 바꿨어요`);
 }
 function setPostStatus(id, st) {
   const p = state.posts.find(x => x.id === id);
@@ -2251,7 +2264,7 @@ function setPostStatus(id, st) {
     extra = ` · ${fmtHM(p.time)}`;
   }
   saveData(); renderPosts();
-  toast(`${statusLabel(st)}로 바꿨어요${extra}`);
+  toast(`${statusLabel(st)} 상태로 바꿨어요${extra}`);
 }
 function renderPosts() {
   const q = (document.getElementById('postSearch').value || '').toLowerCase();
@@ -2464,6 +2477,11 @@ function defaultSeqBase() {
   d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5);
   return localIsoMinute(d);
 }
+function defaultNowBase() {
+  const d = new Date(Date.now() + 60000);
+  d.setSeconds(0, 0);
+  return localIsoMinute(d);
+}
 function seqOrderForPosts(posts) {
   const pref = (seqSettings().accountOrder || []).map(id => {
     const a = state.accounts.find(x => x.id === id);
@@ -2484,21 +2502,35 @@ function seqOrderForPosts(posts) {
     return handles.indexOf(a) - handles.indexOf(b);
   });
 }
-function sheetOrderedPosts() {
+/* 회차별 시간표: 같은 계정 글이 여러 개면 회차마다 sameGapHour만큼 뒤로 밀린다.
+   예) @a 2건·@b 1건, 12:30 시작·15분·3시간 → @a 12:30/댓글 12:34, @b 12:45/12:49, @a 15:30/15:34 */
+function sheetPlan() {
   if (!seqSheetState) return [];
+  const st = seqSheetState;
   const byHandle = {};
-  seqSheetState.ids.map(id => state.posts.find(p => p.id === id)).filter(Boolean).forEach(p => {
+  st.ids.map(id => state.posts.find(p => p.id === id)).filter(Boolean).forEach(p => {
     (byHandle[p.handle] = byHandle[p.handle] || []).push(p);
   });
-  const out = [];
-  seqSheetState.order.forEach(h => {
+  const lists = {};
+  st.order.forEach(h => {
     // 같은 핸들이 여러 개면 저장 시각이 큰(나중) 글부터
-    (byHandle[h] || []).slice().sort((a, b) => String(b.time || '').localeCompare(String(a.time || ''))).forEach(p => out.push(p));
+    lists[h] = (byHandle[h] || []).slice().sort((a, b) => String(b.time || '').localeCompare(String(a.time || '')));
   });
-  Object.keys(byHandle).forEach(h => {
-    if (seqSheetState.order.indexOf(h) === -1) byHandle[h].forEach(p => out.push(p));
-  });
-  return out;
+  let maxRound = 0;
+  st.order.forEach(h => { maxRound = Math.max(maxRound, (lists[h] || []).length); });
+  const plan = [];
+  for (let r = 0; r < maxRound; r++) {
+    st.order.forEach((h, i) => {
+      const p = (lists[h] || [])[r];
+      if (!p) return;
+      const at = addMinutesIso(st.base, r * st.sameGapHour * 60 + i * st.accGap);
+      plan.push({ post: p, at: at, commentAt: addMinutesIso(at, st.commentGap), round: r });
+    });
+  }
+  return plan;
+}
+function sheetOrderedPosts() {
+  return sheetPlan().map(x => x.post);
 }
 function openSeqSheetFromSelection() {
   openSeqSheet(selectedPosts().map(p => p.id));
@@ -2507,11 +2539,14 @@ function openSeqSheet(ids, opts) {
   const posts = (ids || []).map(id => state.posts.find(p => p.id === id)).filter(Boolean);
   if (!posts.length) { toast('먼저 글을 골라 주세요'); return; }
   const s = seqSettings();
+  const mode = (opts && opts.mode) || 'scheduled';
   seqSheetState = {
     ids: posts.map(p => p.id),
-    base: (opts && opts.base) || defaultSeqBase(),
+    mode: mode,
+    base: (opts && opts.base) || (mode === 'now' ? defaultNowBase() : defaultSeqBase()),
     accGap: seqClamp((opts && opts.accGap) || s.accountGapMin, 1, 120, 15),
     commentGap: seqClamp((opts && opts.commentGap) || s.commentGapMin, 1, 30, 4),
+    sameGapHour: seqClamp(s.sameAccountGapHour, 1, 12, 3),
     order: seqOrderForPosts(posts)
   };
   if (document.body && document.body.style) document.body.style.overflow = 'hidden';
@@ -2525,6 +2560,12 @@ function closeSeqSheet() {
   if (document.body && document.body.style) document.body.style.overflow = '';
   seqSheetState = null;
   updateSelBar();
+}
+function seqSetMode(mode) {
+  if (!seqSheetState || (mode !== 'now' && mode !== 'scheduled')) return;
+  seqSheetState.mode = mode;
+  seqSheetState.base = mode === 'now' ? defaultNowBase() : defaultSeqBase();
+  renderSeqSheet();
 }
 function seqSetBase(v) {
   if (!seqSheetState || !v) return;
@@ -2541,6 +2582,13 @@ function seqSetCommentGap(n) {
   seqSheetState.commentGap = seqClamp(n, 1, 30, 4);
   renderSeqSheet();
 }
+function seqBumpGap(which, d) {
+  if (!seqSheetState) return;
+  if (which === 'acc') seqSheetState.accGap = seqClamp(seqSheetState.accGap + d, 1, 120, 15);
+  if (which === 'comment') seqSheetState.commentGap = seqClamp(seqSheetState.commentGap + d, 1, 30, 4);
+  if (which === 'same') seqSheetState.sameGapHour = seqClamp(seqSheetState.sameGapHour + d, 1, 12, 3);
+  renderSeqSheet();
+}
 function seqMoveHandle(handle, dir) {
   if (!seqSheetState) return;
   const o = seqSheetState.order;
@@ -2553,23 +2601,23 @@ function renderSeqSheet() {
   const box = document.getElementById('seqSheet');
   if (!box || !seqSheetState) return;
   const st = seqSheetState;
-  const posts = sheetOrderedPosts();
-  const total = posts.length;
+  const plan = sheetPlan();
+  const total = plan.length;
   const nAcc = st.order.length;
-  const span = total > 1 ? (total - 1) * st.accGap : 0;
-  const lastComment = addMinutesIso(addMinutesIso(st.base, span), st.commentGap);
-  const rows = posts.map((p, i) => {
+  const maxRound = plan.reduce((m, r) => Math.max(m, r.round + 1), 0);
+  const last = plan[plan.length - 1];
+  const spanMin = last ? Math.round((new Date(last.commentAt) - new Date(st.base)) / 60000) : 0;
+  const rows = plan.map((r, i) => {
+    const p = r.post;
     const hIdx = st.order.indexOf(p.handle);
-    const firstOfGroup = posts.findIndex(x => x.handle === p.handle) === i;
-    const t = addMinutesIso(st.base, i * st.accGap);
-    const ct = addMinutesIso(t, st.commentGap);
+    const firstOfRound = plan.findIndex(x => x.round === r.round) === i;
     return `<div class="seq-prev-row">
       <span class="seq-seq">${i + 1}</span>
       <div class="seq-prev-main">
-        <div class="seq-prev-handle">${esc(p.handle)}</div>
-        <div class="seq-prev-time">본문 <b>${fmtHM(t)}</b>${p.comment ? ` → 댓글 <b>${fmtHM(ct)}</b>` : ' <span>(댓글 없음)</span>'}</div>
+        <div class="seq-prev-handle">${esc(p.handle)}${maxRound > 1 ? `<span class="round-tag">${r.round + 1}회차</span>` : ''}</div>
+        <div class="seq-prev-time">본문 <b>${fmtHM(r.at)}</b>${p.comment ? ` → 댓글 <b>${fmtHM(r.commentAt)}</b>` : ' <span>(댓글 없음)</span>'}</div>
       </div>
-      ${firstOfGroup && nAcc > 1 ? `<span class="seq-move">
+      ${firstOfRound && nAcc > 1 ? `<span class="seq-move">
         <button class="btn btn-outline btn-sm" onclick="seqMoveHandle('${esc(p.handle)}', -1)" ${hIdx <= 0 ? 'disabled' : ''} aria-label="계정 위로">↑</button>
         <button class="btn btn-outline btn-sm" onclick="seqMoveHandle('${esc(p.handle)}', 1)" ${hIdx >= nAcc - 1 ? 'disabled' : ''} aria-label="계정 아래로">↓</button>
       </span>` : ''}
@@ -2577,6 +2625,29 @@ function renderSeqSheet() {
   }).join('');
   const gapChip = (n) => `<button class="chip-btn ${st.accGap === n ? 'on' : ''}" onclick="seqSetGap(${n})">${n}분</button>`;
   const comChip = (n) => `<button class="chip-btn ${st.commentGap === n ? 'on' : ''}" onclick="seqSetCommentGap(${n})">${n}분</button>`;
+  const flow = st.order.map((h, i) => `<span class="order-chip">${esc(h)}</span>` +
+    (i < st.order.length - 1 ? `<span class="order-arrow">→</span>` : '')).join('');
+  const baseBlock = st.mode === 'now'
+    ? `<div class="field"><div class="now-note">지금(${fmtHM(st.base)})부터 바로 시작해요. 아래 시간표대로 복사해서 올리면 돼요.</div></div>`
+    : `<div class="field">
+        <label>시작 일시</label>
+        <input type="datetime-local" class="input" id="seqBase" value="${esc(st.base)}" onchange="seqSetBase(this.value)" />
+        <div class="quick-row">
+          <button class="chip-btn" onclick="seqSetBase(defaultSeqBase())">지금 +10분</button>
+          <button class="chip-btn" onclick="seqSetBase(addMinutesIso(defaultSeqBase(), 20))">+30분</button>
+          <button class="chip-btn" onclick="seqSetBase(addMinutesIso(defaultSeqBase(), 50))">+1시간</button>
+        </div>
+      </div>`;
+  const sameBlock = maxRound > 1
+    ? `<div class="field">
+        <label>같은 계정 글 간격 <span style="font-weight:600;color:var(--muted);font-size:11px;">같은 계정 ${maxRound}건 → ${maxRound}회차</span></label>
+        <div class="gap-line">
+          <button class="step-btn" onclick="seqBumpGap('same', -1)" ${st.sameGapHour <= 1 ? 'disabled' : ''} aria-label="1시간 빼기">−</button>
+          <span class="step-val">${st.sameGapHour}시간</span>
+          <button class="step-btn" onclick="seqBumpGap('same', 1)" ${st.sameGapHour >= 12 ? 'disabled' : ''} aria-label="1시간 더하기">+</button>
+        </div>
+      </div>`
+    : '';
   box.innerHTML = `
     <div class="sheet-grab"></div>
     <div class="sheet-head">
@@ -2584,30 +2655,36 @@ function renderSeqSheet() {
       <button class="sheet-close" onclick="closeSeqSheet()" aria-label="닫기">✕</button>
     </div>
     <div class="sheet-sub">${total}건 · 계정 ${nAcc}개 · 본문 ${fmtHM(st.base)} 시작</div>
+    <div class="mode-tabs">
+      <button class="mode-tab ${st.mode === 'now' ? 'on' : ''}" onclick="seqSetMode('now')">✨ 즉시 순차 배포</button>
+      <button class="mode-tab ${st.mode === 'scheduled' ? 'on' : ''}" onclick="seqSetMode('scheduled')">📅 지정 예약 배포</button>
+    </div>
+    ${baseBlock}
     <div class="field">
-      <label>시작 일시</label>
-      <input type="datetime-local" class="input" id="seqBase" value="${esc(st.base)}" onchange="seqSetBase(this.value)" />
-      <div class="quick-row">
-        <button class="chip-btn" onclick="seqSetBase(defaultSeqBase())">지금 +10분</button>
-        <button class="chip-btn" onclick="seqSetBase(addMinutesIso(defaultSeqBase(), 20))">+30분</button>
-        <button class="chip-btn" onclick="seqSetBase(addMinutesIso(defaultSeqBase(), 50))">+1시간</button>
+      <label>계정 간 시작 간격</label>
+      <div class="gap-line">
+        <button class="step-btn" onclick="seqBumpGap('acc', -5)" ${st.accGap <= 1 ? 'disabled' : ''} aria-label="5분 빼기">−</button>
+        <span class="step-val">${st.accGap}분</span>
+        <button class="step-btn" onclick="seqBumpGap('acc', 5)" ${st.accGap >= 120 ? 'disabled' : ''} aria-label="5분 더하기">+</button>
+        <span class="quick-row" style="margin:0;">${[10, 15, 20].map(gapChip).join('')}</span>
       </div>
     </div>
+    ${sameBlock}
     <div class="field">
-      <label>계정 간 간격 (분)</label>
-      <input type="number" class="input" id="seqAccGap" min="1" max="120" value="${st.accGap}" onchange="seqSetGap(this.value)" />
-      <div class="quick-row">${[10, 15, 20].map(gapChip).join('')}</div>
-    </div>
-    <div class="field">
-      <label>본문 → 댓글 간격 (분)</label>
-      <input type="number" class="input" id="seqCommentGap" min="1" max="30" value="${st.commentGap}" onchange="seqSetCommentGap(this.value)" />
-      <div class="quick-row">${[3, 4, 5].map(comChip).join('')}</div>
+      <label>댓글(타래) 지연</label>
+      <div class="gap-line">
+        <button class="step-btn" onclick="seqBumpGap('comment', -1)" ${st.commentGap <= 1 ? 'disabled' : ''} aria-label="1분 빼기">−</button>
+        <span class="step-val">${st.commentGap}분</span>
+        <button class="step-btn" onclick="seqBumpGap('comment', 1)" ${st.commentGap >= 30 ? 'disabled' : ''} aria-label="1분 더하기">+</button>
+        <span class="quick-row" style="margin:0;">${[3, 4, 5].map(comChip).join('')}</span>
+      </div>
     </div>
     <div class="field" style="margin-bottom:6px;">
       <label>계정 순서 <span style="font-weight:600;color:var(--muted);font-size:11px;">↑↓로 바꾸면 시각이 다시 계산돼요</span></label>
+      <div class="order-flow">${flow}</div>
       <div class="sheet-prev">${rows || '<div class="sheet-empty">고른 글이 없어요</div>'}</div>
     </div>
-    <div class="seq-foot">마지막 댓글 <b>${fmtHM(lastComment)}</b> · 약 ${span + st.commentGap}분 걸려요</div>
+    <div class="seq-foot">마지막 댓글 <b>${last ? fmtHM(last.commentAt) : '--:--'}</b> · 약 ${spanMin}분 걸려요</div>
     <div class="sheet-foot">
       <button class="btn btn-outline" onclick="closeSeqSheet()">취소</button>
       <button class="btn btn-primary" onclick="applySeqSheet()">이대로 예약 잡기</button>
@@ -2615,15 +2692,15 @@ function renderSeqSheet() {
 }
 function applySeqSheet() {
   if (!seqSheetState) return;
-  const posts = sheetOrderedPosts();
-  if (!posts.length) { closeSeqSheet(); return; }
+  const plan = sheetPlan();
+  if (!plan.length) { closeSeqSheet(); return; }
   const st = seqSheetState;
   const batchId = 'batch_' + Date.now();
-  const total = posts.length;
-  posts.forEach((p, i) => {
-    const t = addMinutesIso(st.base, i * st.accGap);
-    p.time = t;
-    p.commentTime = addMinutesIso(t, st.commentGap);
+  const total = plan.length;
+  plan.forEach((row, i) => {
+    const p = row.post;
+    p.time = row.at;
+    p.commentTime = row.commentAt;
     p.seq = i + 1;
     p.seqTotal = total;
     p.batchId = batchId;
@@ -2633,7 +2710,11 @@ function applySeqSheet() {
     p.accountGapMin = st.accGap;
     p.commentGapMin = st.commentGap;
   });
-  state.settings = Object.assign(seqSettings(), { accountGapMin: st.accGap, commentGapMin: st.commentGap });
+  state.settings = Object.assign(seqSettings(), {
+    accountGapMin: st.accGap,
+    commentGapMin: st.commentGap,
+    sameAccountGapHour: st.sameGapHour
+  });
   saveData();
   closeSeqSheet();
   selectedPostIds.clear();
