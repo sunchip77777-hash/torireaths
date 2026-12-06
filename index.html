@@ -842,7 +842,8 @@
       </div>
       <div class="card" style="margin-bottom:14px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
         <div style="font-weight:800;font-size:14px;" id="postSummary">불러오는 중…</div>
-        <div style="margin-left:auto;">
+        <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" onclick="refreshThreadsJobStatus(false)">🔄 발행 상태</button>
           <select class="input" id="postAccFilter" style="max-width:190px;" onchange="renderPosts()"></select>
         </div>
       </div>
@@ -867,12 +868,12 @@
       <div class="page-header">
         <div>
           <h1 class="page-title">쓰레드 계정 관리</h1>
-          <p class="page-sub">계정마다 기본 페르소나와 기본 제휴 댓글을 연결해 둘 수 있어요.</p>
+          <p class="page-sub">계정마다 기본 페르소나·제휴 댓글을 연결하고, <b>Threads 연결하기</b> 한 번으로 자동 발행을 켜요.</p>
         </div>
       </div>
       <div class="card" style="margin-bottom:16px;">
         <h2 style="font-size:15px;font-weight:800;margin-bottom:8px;">계정 추가</h2>
-        <p style="font-size:13px;color:var(--muted);margin-bottom:10px;">핸들만 넣으면 바로 등록돼요. 입력한 계정 정보는 이 브라우저(localStorage)에만 저장되고 어디에도 전송되지 않아요.</p>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:10px;">핸들만 넣으면 바로 등록돼요. 핸들·페르소나는 이 브라우저에만 저장되고, <b>스레드 연결 토큰만 중계 서버(내 Apps Script)에</b> 저장돼요.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <input class="input" id="newAccHandle" placeholder="@my_threads_id" style="flex:2;min-width:170px;" />
           <input class="input" id="newAccRole" placeholder="역할 (예: 생활템/핫딜)" style="flex:2;min-width:150px;" />
@@ -1199,6 +1200,41 @@
         </div>
       </div>
 
+      <div class="card" style="margin-top:16px;" id="threadsOauthCard">
+        <h2 style="font-size:16px;font-weight:800;margin-bottom:6px;">🔗 스레드 자동 발행 (v9)
+          <span class="badge badge-warn" id="threadsRelayBadge" style="vertical-align:middle;margin-left:4px;">중계 미설정</span>
+        </h2>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">계정 관리에서 계정마다 <b>🔗 Threads 연결하기</b>를 한 번만 누르면 60일 토큰이 중계 서버에 저장되고, 보관함에서 <b>⚡ 바로 올리기</b> · <b>📤 서버 예약</b>으로 본문과 첫 댓글이 스레드에 자동으로 올라가요. 앱 시크릿은 <b>중계 서버(Apps Script)에만</b> 있고 이 페이지·깃하브에는 들어가지 않아요.</p>
+
+        <div style="border:1px solid #bfdbfe;background:#f5f9ff;border-radius:12px;padding:12px 13px;margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div style="font-size:13.5px;font-weight:800;color:#1d4ed8;">🧵 스레드 중계 서버 <span class="badge badge-blue">필수</span></div>
+            <a href="https://github.com/sunchip77777-hash/torireaths/blob/main/docs/threads-relay/README.md" target="_blank" rel="noopener" style="font-size:12px;font-weight:700;color:#1d4ed8;">설치 안내 (10분) ↗</a>
+          </div>
+          <p style="font-size:12px;color:#1e3a8a;line-height:1.6;margin:6px 0 10px;">구글 계정에 Apps Script 중계 서버를 배포하고 그 주소를 넣어 두세요. 비워 두면 위 쿠팡 <b>링크 중계 주소</b>를 그대로 써요 — 같은 Apps Script에 스레드 기능을 넣으면 한 주소로 둘 다 동작해요.</p>
+          <div class="field">
+            <label>스레드 중계 주소</label>
+            <input class="input" id="setThreadsRelayUrl" placeholder="https://script.google.com/macros/s/..../exec (비우면 링크 중계 주소 사용)" autocomplete="off" />
+          </div>
+          <div class="field" style="margin-bottom:4px;">
+            <label>중계 토큰</label>
+            <input class="input" id="setThreadsRelayToken" placeholder="PROXY_TOKEN 값 (비우면 링크 중계 토큰 사용)" autocomplete="off" />
+          </div>
+          <div id="threadsRelayStatus" style="font-size:12px;color:#1e3a8a;line-height:1.6;margin-top:6px;"></div>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="saveThreadsRelaySettings()">저장하기</button>
+          <button class="btn btn-outline" onclick="testThreadsRelay()">연결 확인</button>
+          <button class="btn btn-outline" onclick="clearThreadsRelaySettings()">중계 지우기</button>
+        </div>
+        <div style="margin-top:14px;font-size:12px;line-height:1.7;background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px 12px;">
+          <b>연결 순서</b><br>
+          1. 중계 서버 주소 · 토큰 저장 → 2. 아이폰 사파리에서 토리레쓰 열기 → 3. <b>쓰레드 계정 관리</b>에서 계정별 <b>🔗 Threads 연결하기</b> → 그 계정으로 로그인된 상태로 <b>허용</b> → 4. 돌아오면 <b>연결됨</b> 배지 확인<br>
+          <span style="color:var(--muted);">사파리 홈화면 앱과 사파리는 저장공간이 따로라, 토큰은 중계 서버에 두고 앱은 필요할 때 받아 써요.</span>
+        </div>
+      </div>
+
       <div class="card" style="margin-top:16px;">
         <h2 style="font-size:16px;font-weight:800;margin-bottom:6px;">쿠팡 파트너스 API (선택) · 내 링크 자동 발급
           <span class="badge badge-warn" id="proxyBadge" style="vertical-align:middle;margin-left:4px;">중계 미설정</span>
@@ -1277,6 +1313,10 @@
   <button data-page="posts" onclick="go('posts')">📦<span>보관함</span></button>
 </nav>
 
+<div class="sheet-backdrop" id="threadsModalBackdrop" onclick="if(event.target===this)closeThreadsModal()">
+  <div class="sheet" id="threadsModal" role="dialog" aria-modal="true"></div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1293,6 +1333,7 @@ const DISCLAIMERS = {
 const DEFAULT_DATA = {
   geminiKey: '',
   coupang: { accessKey: '', secretKey: '', channel: '', proxyUrl: '', proxyToken: '' },
+  threads: { relayUrl: '', relayToken: '' },
   linkPreview: false,
   accounts: [],
   settings: { sequential: true, accountGapMin: 15, commentGapMin: 4, sameAccountGapHour: 3, accountOrder: [] },
@@ -1398,6 +1439,7 @@ function loadData() {
     const parsed = JSON.parse(raw);
     const merged = { ...structuredClone(DEFAULT_DATA), ...parsed };
     merged.settings = Object.assign({ sequential: true, accountGapMin: 15, commentGapMin: 4, sameAccountGapHour: 3, accountOrder: [] }, merged.settings || {});
+    merged.threads = Object.assign({ relayUrl: '', relayToken: '' }, merged.threads || {});
     // 기존 저장 데이터에 styleType이 없는 기본 페르소나 보정
     merged.personas = (merged.personas || []).map(p => {
       if (!p.styleType) {
@@ -1436,12 +1478,15 @@ function go(page) {
   if (page === 'editor') renderEditorInit();
   if (page === 'posts') renderPosts();
   if (page === 'benchmarks') renderBenchmarks();
-  if (page === 'accounts') renderAccounts();
+  if (page === 'accounts') {
+    renderAccounts();
+    if (threadsRelayReady()) syncThreadsAccounts().then(function (ok) { if (ok) renderAccounts(); });
+  }
   if (page === 'personas') renderPersonas();
   if (page === 'comments') renderTemplates();
   if (page === 'trends') renderTrendsPage();
   if (page === 'pricecard') renderPriceCardInit();
-  if (page === 'settings') { document.getElementById('setGeminiKey').value = state.geminiKey || ''; renderCoupangSettings(); }
+  if (page === 'settings') { document.getElementById('setGeminiKey').value = state.geminiKey || ''; renderCoupangSettings(); renderThreadsRelaySettings(); }
   updateSelBar();
 }
 
@@ -2329,6 +2374,7 @@ function renderPosts() {
           <button class="btn btn-soft btn-sm" onclick="copyPost('${p.id}','both')">본문+댓글</button>
           <button class="btn btn-outline btn-sm" onclick="downloadPostIcs('${p.id}')">📅 캘린더</button>
           <button class="btn btn-soft btn-sm" onclick="openSeqSheet(['${p.id}'])">${isSched ? '⏱ 다시 잡기' : '⏱ 시간 잡기'}</button>
+          ${threadsPostActionHtml(p)}
           <select class="status-sel" onchange="setPostStatus('${p.id}', this.value)" aria-label="발행 상태">
             <option value="draft" ${p.status === 'draft' ? 'selected' : ''}>임시저장</option>
             <option value="scheduled" ${p.status === 'scheduled' ? 'selected' : ''}>예약 대기</option>
@@ -2695,6 +2741,7 @@ function applySeqSheet() {
   const plan = sheetPlan();
   if (!plan.length) { closeSeqSheet(); return; }
   const st = seqSheetState;
+  cancelRelayJobsFor(plan.map(function (row) { return row.post.id; }));
   const batchId = 'batch_' + Date.now();
   const total = plan.length;
   plan.forEach((row, i) => {
@@ -2738,6 +2785,7 @@ function cyclePostStatus(id) {
   saveData(); renderPosts();
 }
 function deletePost(id) {
+  cancelRelayJobsFor([id]);
   state.posts = state.posts.filter(x => x.id !== id);
   selectedPostIds.delete(id);
   saveData(); renderPosts(); toast('삭제됐어요');
@@ -2771,6 +2819,7 @@ function renderAccounts() {
           ${state.templates.map(t => `<option value="${t.id}" ${t.id===a.templateId?'selected':''}>${esc(t.name)}</option>`).join('')}
         </select>
       </div>
+      ${threadsAccBlockHtml(a)}
       <button class="btn btn-danger btn-sm" style="margin-top:4px;width:100%;" onclick="deleteAccount('${a.id}')">이 계정 삭제</button>
     </div>
   `).join('');
@@ -3292,6 +3341,601 @@ function resetAll() {
   if (!confirm('정말 모든 보관함과 설정을 초기화할까요?')) return;
   state = structuredClone(DEFAULT_DATA);
   saveData(); refreshStats(); toast('초기화 완료');
+}
+
+/* ==========================================================================
+   토리레쓰 v9 — 스레드 OAuth 1클릭 연결 · 중계 서버 자동 발행
+   ========================================================================== */
+const THREADS_APP_ID = '902729716232754';
+const THREADS_REDIRECT_URI = 'https://sunchip77777-hash.github.io/torireaths/';
+const THREADS_SCOPE = 'threads_basic,threads_content_publish,threads_manage_replies';
+const THREADS_TEXT_LIMIT = 500;
+
+function threadsCfg() {
+  state.threads = Object.assign({ relayUrl: '', relayToken: '' }, state.threads || {});
+  return state.threads;
+}
+function threadsRelayUrl() {
+  const own = (threadsCfg().relayUrl || '').trim();
+  if (own) return own;
+  return (coupangCfg().proxyUrl || '').trim();
+}
+function threadsRelayToken() {
+  const cfg = threadsCfg();
+  if ((cfg.relayUrl || '').trim()) return (cfg.relayToken || '').trim();
+  return (coupangCfg().proxyToken || '').trim();
+}
+function threadsRelayReady() {
+  return /^https?:\/\/\S+/i.test(threadsRelayUrl());
+}
+function threadsRelaySource() {
+  if ((threadsCfg().relayUrl || '').trim()) return 'threads';
+  return threadsRelayReady() ? 'coupang' : '';
+}
+
+/* [PURE] 사파리 1클릭 연결 주소 */
+function threadsAuthorizeUrl(stateVal) {
+  return 'https://www.threads.net/oauth/authorize' +
+    '?client_id=' + encodeURIComponent(THREADS_APP_ID) +
+    '&redirect_uri=' + encodeURIComponent(THREADS_REDIRECT_URI) +
+    '&scope=' + encodeURIComponent(THREADS_SCOPE) +
+    '&response_type=code' +
+    '&state=' + encodeURIComponent(String(stateVal || ''));
+}
+
+/* [PURE] 콜백 쿼리 → { code, state, error ... } */
+function parseThreadsCallback(rawSearch) {
+  const s = String(rawSearch || '');
+  if (!s || s === '?') return null;
+  const q = {};
+  s.replace(/^\?/, '').split('&').forEach(function (kv) {
+    if (!kv) return;
+    const i = kv.indexOf('=');
+    const k = i < 0 ? kv : kv.slice(0, i);
+    const v = i < 0 ? '' : kv.slice(i + 1);
+    try { q[decodeURIComponent(k)] = decodeURIComponent(v.replace(/\+/g, ' ')); } catch (e) { q[k] = v; }
+  });
+  if (!q.code && !q.error) return null;
+  let code = String(q.code || '');
+  if (code.indexOf('#') > -1) code = code.split('#')[0];   // 스레드가 붙이는 '#_' 제거
+  return {
+    code: code,
+    state: String(q.state || ''),
+    error: String(q.error || ''),
+    errorReason: String(q.error_reason || ''),
+    errorDescription: String(q.error_description || '')
+  };
+}
+
+function accountForThreadsState(st) {
+  const s = String(st || '').trim();
+  if (!s) return null;
+  const lower = s.toLowerCase();
+  return state.accounts.find(function (a) { return a.id === s; }) ||
+    state.accounts.find(function (a) {
+      const h = String(a.handle || '').toLowerCase();
+      return h === lower || h === '@' + lower;
+    }) || null;
+}
+function threadsAccountForPost(p) {
+  const h = String((p && p.handle) || '').toLowerCase();
+  return state.accounts.find(function (a) { return String(a.handle || '').toLowerCase() === h; }) || null;
+}
+function threadsConn(acc) {
+  return acc && acc.threads && acc.threads.username ? acc.threads : null;
+}
+function threadsConnStatus(acc) {
+  const c = threadsConn(acc);
+  if (!c) return { ok: false, cls: 'badge-warn', text: '미연결', conn: null };
+  const d = threadsDaysLeft(c.expiresAt);
+  if (d !== null && d < 0) return { ok: false, cls: 'badge-warn', text: '토큰 만료 · @' + c.username, conn: c };
+  return { ok: true, cls: 'badge-mint', text: '연결됨 · @' + c.username, conn: c };
+}
+function threadsExpiresAt(sec) {
+  const n = Number(sec || 0);
+  if (!n || isNaN(n)) return '';
+  return new Date(Date.now() + n * 1000).toISOString();
+}
+function threadsDaysLeft(iso) {
+  if (!iso) return null;
+  const t = new Date(iso).getTime();
+  if (isNaN(t)) return null;
+  return Math.floor((t - Date.now()) / 86400000);
+}
+function threadsExpiryLabel(iso) {
+  const d = threadsDaysLeft(iso);
+  if (d === null) return '만료일 미상';
+  const day = String(iso).slice(0, 10);
+  if (d < 0) return '만료됨 (' + day + ')';
+  return '만료 ' + day + (d <= 7 ? ' · D-' + d : '');
+}
+function threadsStoreLink(accId, info) {
+  const acc = state.accounts.find(function (a) { return a.id === accId; });
+  if (!acc) return null;
+  acc.threads = {
+    userId: String(info.user_id || info.userId || ''),
+    username: String(info.username || ''),
+    accessToken: String(info.access_token || info.accessToken || ''),
+    expiresAt: info.expires_at || threadsExpiresAt(info.expires_in),
+    connectedAt: new Date().toISOString()
+  };
+  saveData();
+  return acc;
+}
+
+/* [PURE] 스레드 글자 수 — 이모지는 UTF-8 바이트로 세는 스레드 규칙 */
+function threadsTextLength(text) {
+  const s = String(text || '');
+  let n = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c >= 0xD800 && c <= 0xDBFF) { n += 4; i++; }
+    else n += 1;
+  }
+  return n;
+}
+function threadsPublishPayload(post) {
+  const text = String((post && post.body) || '').trim();
+  const replyText = String((post && post.comment) || '').trim();
+  const textLen = threadsTextLength(text);
+  const replyLen = threadsTextLength(replyText);
+  return {
+    text: text,
+    replyText: replyText,
+    textLen: textLen,
+    replyLen: replyLen,
+    tooLong: textLen > THREADS_TEXT_LIMIT || replyLen > THREADS_TEXT_LIMIT
+  };
+}
+
+function threadsRelayErrorLabel(code) {
+  const map = {
+    relay_not_set: '중계 서버 주소가 없어요 — 설정에서 넣어 주세요',
+    token_mismatch: '중계 토큰이 달라요 — 설정에서 PROXY_TOKEN 값을 확인해 주세요',
+    threads_keys_not_set: '중계 서버에 Threads 앱 ID·시크릿이 없어요 (스크립트 속성 확인)',
+    code_required: '인증 코드가 비어 있어요 — 다시 연결해 주세요',
+    code_exchange_failed: '인증 코드 교환에 실패했어요 — 코드는 1시간만 유효해요. 다시 연결해 주세요',
+    profile_failed: '스레드 프로필을 읽지 못했어요 — 다시 연결해 주세요',
+    token_not_found: '중계 서버에 그 계정 토큰이 없어요 — 연결하기를 먼저 눌러 주세요',
+    account_not_linked: '그 계정은 아직 연결돼 있지 않아요',
+    refresh_failed: '토큰을 갱신하지 못했어요 — 다시 연결해 주세요',
+    text_required: '본문이 비어 있어요',
+    text_too_long: '본문이 스레드 500자 제한을 넘어요',
+    reply_too_long: '첫 댓글이 스레드 500자 제한을 넘어요',
+    time_required: '발행 시각이 없어요',
+    container_failed: '스레드가 글을 받아들이지 않았어요 (내용·권한 확인)',
+    publish_failed: '스레드 발행 단계에서 실패했어요 — 잠시 뒤 다시 시도해 주세요',
+    reply_publish_failed: '첫 댓글 발행에 실패했어요 (본문은 올라갔어요)',
+    user_id_missing: '스레드 사용자 ID를 찾지 못했어요 — 다시 연결해 주세요',
+    unknown_action: '중계 서버가 모르는 요청이에요 — 스크립트를 최신 버전으로 다시 배포해 주세요',
+    bad_response: '중계 서버 응답을 읽지 못했어요 — 설치 안내의 주소·배포 설정을 확인해 주세요',
+    network: '중계 서버에 닿지 못했어요 — 주소·네트워크를 확인해 주세요'
+  };
+  return map[code] || ('중계 오류: ' + code);
+}
+function threadsDetailText(res) {
+  const d = res && res.data && res.data.detail;
+  if (!d) return '';
+  let s = '';
+  try { s = typeof d === 'string' ? d : JSON.stringify(d); } catch (e) { s = ''; }
+  if (!s) return '';
+  return '<div style="font-size:11px;color:var(--muted);margin-top:8px;word-break:break-all;">' + esc(s.slice(0, 240)) + '</div>';
+}
+
+/* 중계 서버 호출: POST(JSON, text/plain) → 막히면 GET 한 번 더 (v6.1과 같은 방식) */
+function threadsRelayCall(action, payload, ms) {
+  const url = threadsRelayUrl();
+  if (!url) return Promise.resolve({ ok: false, error: 'relay_not_set' });
+  const body = Object.assign({ token: threadsRelayToken(), action: action }, payload || {});
+  const pick = function (data) {
+    if (data && data.ok) return { ok: true, data: data };
+    return { ok: false, error: (data && data.error) || 'bad_response', data: data };
+  };
+  const wait = ms || 15000;
+  return fetchWithTimeout(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+    body: JSON.stringify(body)
+  }, wait)
+    .then(function (r) { return r.json(); })
+    .then(pick)
+    .catch(function () {
+      const qs = Object.keys(body).map(function (k) {
+        return encodeURIComponent(k) + '=' + encodeURIComponent(body[k]);
+      }).join('&');
+      const glue = url.indexOf('?') < 0 ? '?' : '&';
+      return fetchWithTimeout(url + glue + qs, { method: 'GET' }, wait)
+        .then(function (r) { return r.json(); })
+        .then(pick)
+        .catch(function (err) { return { ok: false, error: 'network', detail: String((err && err.message) || err) }; });
+    });
+}
+
+/* 모달 */
+function showThreadsModal(html) {
+  const sheet = document.getElementById('threadsModal');
+  if (!sheet) return;
+  sheet.innerHTML = html + '<div style="margin-top:16px;"><button class="btn btn-primary" style="width:100%;" onclick="closeThreadsModal()">확인</button></div>';
+  const bd = document.getElementById('threadsModalBackdrop');
+  if (bd) bd.classList.add('show');
+}
+function closeThreadsModal() {
+  const bd = document.getElementById('threadsModalBackdrop');
+  if (bd) bd.classList.remove('show');
+}
+function openThreadsRelaySettings() {
+  closeThreadsModal();
+  go('settings');
+}
+
+/* 연결 시작 */
+function startThreadsConnect(accId) {
+  const acc = state.accounts.find(function (a) { return a.id === accId; });
+  if (!acc) {
+    showThreadsModal('<div class="sheet-title">계정을 먼저 등록해 주세요</div><p style="font-size:13px;line-height:1.7;">쓰레드 계정 관리에서 핸들을 추가한 뒤 연결할 수 있어요.</p>');
+    return false;
+  }
+  if (!threadsRelayReady()) {
+    showThreadsModal('<div class="sheet-title">중계 서버를 먼저 연결해 주세요</div>' +
+      '<p style="font-size:13px;color:var(--muted);line-height:1.7;">스레드 연결은 앱 시크릿이 필요한 서버 작업이에요. <b>AI 키 · 백업</b> 화면의 <b>스레드 중계 주소</b>를 한 번 넣어 두면, 이 버튼이 사파리 로그인 창으로 바로 넘어갑니다.</p>' +
+      '<button class="btn btn-outline" style="width:100%;" onclick="openThreadsRelaySettings()">설정 화면 열기</button>');
+    return false;
+  }
+  const url = threadsAuthorizeUrl(acc.id);
+  try {
+    if (typeof location !== 'undefined' && location && (location.href = url)) return true;
+  } catch (e) {}
+  showThreadsModal('<div class="sheet-title">연결 주소</div><p style="font-size:12px;word-break:break-all;line-height:1.7;">' + esc(url) + '</p>');
+  return false;
+}
+
+/* 콜백 처리 (?code=&state=) */
+function handleThreadsCallback() {
+  if (handleThreadsCallback.done) return;
+  handleThreadsCallback.done = true;
+  if (typeof location === 'undefined' || !location) return;
+  const cb = parseThreadsCallback(location.search || '');
+  if (!cb) return;
+  try {
+    history.replaceState(null, '', location.pathname);
+  } catch (e) {}
+  if (cb.error) {
+    showThreadsModal('<div class="sheet-title">연결이 취소됐어요</div><p style="font-size:13px;line-height:1.7;">' +
+      esc(cb.errorDescription || cb.errorReason || cb.error) + '<br>스레드에서 <b>허용</b>을 누르지 않으면 연결되지 않아요. 다시 [Threads 연결하기]를 눌러 주세요.</p>');
+    return;
+  }
+  const acc = accountForThreadsState(cb.state);
+  if (!threadsRelayReady()) {
+    showThreadsModal('<div class="sheet-title">인증 코드를 받았어요</div>' +
+      '<p style="font-size:13px;line-height:1.7;">스레드에서 <b>허용</b>까지는 됐지만, 코드를 60일 토큰으로 바꿔 줄 <b>중계 서버</b>가 아직 없어요. 설정에서 [스레드 중계 주소]를 넣고 다시 연결해 주세요.</p>' +
+      (acc ? '<div style="font-size:12px;color:var(--muted);margin-top:8px;">대상 계정: <b>' + esc(acc.handle) + '</b> · 코드는 1시간만 유효해요</div>' : '') +
+      '<button class="btn btn-outline" style="width:100%;margin-top:12px;" onclick="openThreadsRelaySettings()">설정 화면 열기</button>');
+    return;
+  }
+  if (!acc) {
+    showThreadsModal('<div class="sheet-title">연결할 계정을 찾지 못했어요</div><p style="font-size:13px;line-height:1.7;">쓰레드 계정 관리에 그 핸들이 등록돼 있는지 확인한 뒤 다시 [Threads 연결하기]를 눌러 주세요.</p>');
+    return;
+  }
+  toast('인증 코드를 받았어요 · 토큰 교환 중…');
+  threadsRelayCall('exchangeCode', { code: cb.code, redirectUri: THREADS_REDIRECT_URI, state: cb.state, handle: acc.handle }, 25000).then(function (res) {
+    if (!res.ok) {
+      showThreadsModal('<div class="sheet-title">연결하지 못했어요</div><p style="font-size:13px;line-height:1.7;">' +
+        esc(threadsRelayErrorLabel(res.error)) + '</p>' + threadsDetailText(res));
+      return;
+    }
+    const d = res.data || {};
+    threadsStoreLink(acc.id, d);
+    go('accounts');
+    renderAccounts();
+    toast('연결 완료! @' + (d.username || '') + ' 계정으로 자동 발행할 수 있어요');
+    const want = String(acc.handle || '').toLowerCase();
+    const got = ('@' + String(d.username || '')).toLowerCase();
+    if (d.username && want !== got) {
+      showThreadsModal('<div class="sheet-title">연결됐어요 · 계정 확인</div><p style="font-size:13px;line-height:1.7;">' +
+        esc(acc.handle) + ' 칸에 <b>@' + esc(d.username) + '</b> 계정 토큰이 들어갔어요.<br>' +
+        '사파리에 다른 스레드 계정으로 로그인돼 있었어요. 이대로 쓸 거면 그대로 두고, 아니면 [연결 해제] 후 그 계정으로 로그인해서 다시 연결해 주세요.</p>');
+    }
+  });
+}
+
+function refreshThreadsToken(accId) {
+  const acc = state.accounts.find(function (a) { return a.id === accId; });
+  const conn = threadsConn(acc);
+  if (!acc || !conn) { toast('먼저 연결해 주세요'); return; }
+  if (!threadsRelayReady()) { toast('스레드 중계 주소를 먼저 넣어 주세요'); return; }
+  toast('토큰을 갱신하는 중…');
+  threadsRelayCall('refreshToken', { username: conn.username }, 20000).then(function (res) {
+    if (!res.ok) {
+      showThreadsModal('<div class="sheet-title">토큰을 갱신하지 못했어요</div><p style="font-size:13px;line-height:1.7;">' +
+        esc(threadsRelayErrorLabel(res.error)) + '</p>' + threadsDetailText(res));
+      return;
+    }
+    const d = res.data || {};
+    acc.threads = Object.assign({}, conn, { expiresAt: d.expires_at || threadsExpiresAt(d.expires_in) });
+    saveData(); renderAccounts();
+    toast('토큰을 갱신했어요 · ' + threadsExpiryLabel(acc.threads.expiresAt));
+  });
+}
+
+function disconnectThreads(accId) {
+  const acc = state.accounts.find(function (a) { return a.id === accId; });
+  const conn = threadsConn(acc);
+  if (!acc || !conn) return;
+  if (!confirm('@' + conn.username + ' 연결을 해제할까요?\n중계 서버에 저장된 토큰도 함께 지워요. (이미 올린 글은 그대로 남아요)')) return;
+  const done = function () {
+    acc.threads = null;
+    saveData(); renderAccounts();
+    toast('연결을 해제했어요');
+  };
+  if (!threadsRelayReady()) { done(); return; }
+  threadsRelayCall('forgetToken', { username: conn.username }, 15000).then(done);
+}
+
+/* 중계 서버에 있는 토큰 목록을 계정 카드에 반영 (사파리에서 연결해도 홈화면 앱이 알아챌 수 있게) */
+function syncThreadsAccounts() {
+  if (!threadsRelayReady()) return Promise.resolve(false);
+  return threadsRelayCall('listTokens', {}, 15000).then(function (res) {
+    if (!res.ok) return false;
+    const list = (res.data && res.data.tokens) || [];
+    let changed = 0;
+    state.accounts.forEach(function (acc) {
+      const h = String(acc.handle || '').toLowerCase();
+      const hit = list.filter(function (t) { return ('@' + String(t.username || '')).toLowerCase() === h; })[0];
+      if (!hit) return;
+      const prev = acc.threads || {};
+      if (prev.expiresAt === hit.expires_at && prev.username === hit.username) return;
+      acc.threads = {
+        userId: String(hit.user_id || ''),
+        username: String(hit.username || ''),
+        accessToken: prev.accessToken || '',
+        expiresAt: hit.expires_at || '',
+        connectedAt: prev.connectedAt || hit.updated_at || ''
+      };
+      changed++;
+    });
+    if (changed) saveData();
+    return true;
+  });
+}
+
+function publishPostNow(id) {
+  const p = state.posts.find(function (x) { return x.id === id; });
+  if (!p) return;
+  const acc = threadsAccountForPost(p);
+  const conn = threadsConn(acc);
+  if (!acc || !conn) {
+    showThreadsModal('<div class="sheet-title">먼저 계정을 연결해 주세요</div><p style="font-size:13px;line-height:1.7;">' +
+      esc(p.handle) + ' 계정이 <b>연결됨</b> 상태여야 바로 올릴 수 있어요. 쓰레드 계정 관리에서 [Threads 연결하기]를 눌러 주세요.</p>' +
+      '<button class="btn btn-outline" style="width:100%;margin-top:12px;" onclick="closeThreadsModal();go(\'accounts\')">계정 관리 열기</button>');
+    return;
+  }
+  if (!threadsRelayReady()) { toast('스레드 중계 주소를 먼저 넣어 주세요'); return; }
+  const pay = threadsPublishPayload(p);
+  if (!pay.text) { toast('본문이 비어 있어요'); return; }
+  if (pay.tooLong) { toast('스레드 500자 제한을 넘어요 · 본문 ' + pay.textLen + '자'); return; }
+  const preview = pay.text.slice(0, 80) + (pay.text.length > 80 ? '…' : '');
+  const img = (p.images && p.images.length) ? '\n\n(사진 ' + p.images.length + '장은 자동 발행에 안 들어가요 — 공개 이미지 주소가 필요해요)' : '';
+  if (!confirm('@' + conn.username + ' 계정으로 지금 스레드에 올릴까요?\n\n' + preview +
+    (pay.replyText ? '\n\n→ 첫 댓글도 같이 올라가요 (' + pay.replyLen + '자)' : '') + img)) return;
+  toast('스레드에 올리는 중…');
+  threadsRelayCall('publishNow', { username: conn.username, text: pay.text, replyText: pay.replyText, postId: p.id }, 60000).then(function (res) {
+    if (!res.ok) {
+      showThreadsModal('<div class="sheet-title">발행하지 못했어요</div><p style="font-size:13px;line-height:1.7;">' +
+        esc(threadsRelayErrorLabel(res.error)) + '</p>' + threadsDetailText(res));
+      return;
+    }
+    const d = res.data || {};
+    p.threads = { threadId: d.thread_id || '', url: d.url || '', publishedAt: new Date().toISOString(), replyOk: !!d.reply_ok };
+    p.status = 'published';
+    p.bodyDone = true;
+    if (d.reply_ok) p.commentDone = true;
+    saveData(); renderPosts();
+    if (pay.replyText && !d.reply_ok) {
+      showThreadsModal('<div class="sheet-title">본문은 올라갔어요</div><p style="font-size:13px;line-height:1.7;">첫 댓글만 실패했어요. 보관함에서 [본문+댓글] 복사로 직접 댓글을 달아 주세요.</p>' + threadsDetailText(res));
+    } else {
+      toast('스레드에 올렸어요! ' + (d.url || ''));
+    }
+  });
+}
+
+function schedulePostToRelay(id) {
+  const p = state.posts.find(function (x) { return x.id === id; });
+  if (!p) return;
+  const acc = threadsAccountForPost(p);
+  const conn = threadsConn(acc);
+  if (!acc || !conn) { toast(p.handle + ' 계정을 먼저 연결해 주세요'); return; }
+  if (!threadsRelayReady()) { toast('스레드 중계 주소를 먼저 넣어 주세요'); return; }
+  const pay = threadsPublishPayload(p);
+  if (!pay.text) { toast('본문이 비어 있어요'); return; }
+  if (pay.tooLong) { toast('스레드 500자 제한을 넘어요 · 본문 ' + pay.textLen + '자'); return; }
+  const atMs = new Date(p.time || '').getTime();
+  if (!atMs || isNaN(atMs)) { toast('발행 시각을 먼저 잡아 주세요 ([⏱ 시간 잡기])'); return; }
+  if (atMs < Date.now() - 60000) { toast('이미 지난 시각이에요 · 시간을 다시 잡아 주세요'); return; }
+  const commentMs = new Date(p.commentTime || p.time).getTime();
+  threadsRelayCall('schedulePublish', {
+    username: conn.username, text: pay.text, replyText: pay.replyText,
+    atMs: atMs, commentAtMs: (p.comment && commentMs > atMs) ? commentMs : 0, postId: p.id
+  }, 25000).then(function (res) {
+    if (!res.ok) {
+      showThreadsModal('<div class="sheet-title">서버 예약을 걸지 못했어요</div><p style="font-size:13px;line-height:1.7;">' +
+        esc(threadsRelayErrorLabel(res.error)) + '</p>' + threadsDetailText(res));
+      return;
+    }
+    const d = res.data || {};
+    p.relayJob = { jobId: d.job_id || '', at: d.at || '', status: 'pending' };
+    p.relayError = '';
+    saveData(); renderPosts();
+    toast(fmtHM(p.time) + ' 서버 예약 완료 · 앱을 닫아도 발행돼요');
+  });
+}
+
+function cancelRelayJobsFor(postIds) {
+  if (!threadsRelayReady()) return;
+  (postIds || []).forEach(function (id) {
+    const p = state.posts.find(function (x) { return x.id === id; });
+    if (!p || !p.relayJob || p.relayJob.status !== 'pending') return;
+    threadsRelayCall('cancelJob', { postId: id }, 15000).then(function (res) {
+      if (!res.ok) return;
+      p.relayJob = { jobId: '', at: '', status: 'canceled' };
+      saveData();
+    });
+  });
+}
+
+function refreshThreadsJobStatus(silent) {
+  if (!threadsRelayReady()) {
+    if (!silent) toast('스레드 중계 주소를 먼저 넣어 주세요');
+    return Promise.resolve(false);
+  }
+  return threadsRelayCall('queueStatus', {}, 20000).then(function (res) {
+    if (!res.ok) {
+      if (!silent) toast('발행 상태를 못 받았어요 · ' + threadsRelayErrorLabel(res.error));
+      return false;
+    }
+    const jobs = (res.data && res.data.jobs) || [];
+    let n = 0;
+    jobs.forEach(function (j) {
+      if (j.kind !== 'body') return;
+      const p = state.posts.find(function (x) { return x.id === j.postId; });
+      if (!p) return;
+      if (j.status === 'done') {
+        p.threads = { threadId: j.thread_id || '', url: j.url || '', publishedAt: j.finished_at || '', replyOk: true };
+        p.status = 'published';
+        p.bodyDone = true;
+        p.commentDone = true;
+        p.relayJob = { jobId: j.id, at: j.at_iso || '', status: 'done' };
+        p.relayError = '';
+        n++;
+      } else if (j.status === 'failed') {
+        p.relayError = j.error || 'failed';
+        p.relayJob = { jobId: j.id, at: j.at_iso || '', status: 'failed' };
+        n++;
+      }
+    });
+    if (n) { saveData(); renderPosts(); }
+    if (!silent) toast(n ? '발행 상태 ' + n + '건을 반영했어요' : '새로 바뀐 발행이 없어요');
+    return true;
+  });
+}
+
+/* 발행 버튼 묶음 (보관함 카드) */
+function threadsPostActionHtml(p) {
+  const acc = threadsAccountForPost(p);
+  if (!acc) return '';
+  const conn = threadsConn(acc);
+  if (!conn) {
+    return '<button class="btn btn-outline btn-sm" onclick="startThreadsConnect(\'' + acc.id + '\')">🔗 ' + esc(p.handle) + ' 연결</button>';
+  }
+  const out = [];
+  const job = p.relayJob || null;
+  if (job && job.status === 'pending') {
+    out.push('<span class="badge badge-blue">📤 서버 예약 ' + esc(fmtHM(p.time)) + '</span>');
+  } else if (job && job.status === 'failed') {
+    out.push('<span class="badge badge-warn">⚠️ 서버 발행 실패</span>');
+  } else if (p.status === 'scheduled') {
+    out.push('<button class="btn btn-soft btn-sm" onclick="schedulePostToRelay(\'' + p.id + '\')">📤 서버 예약</button>');
+  }
+  if (p.status !== 'published') {
+    out.push('<button class="btn btn-primary btn-sm" onclick="publishPostNow(\'' + p.id + '\')">⚡ 바로 올리기</button>');
+  }
+  if (p.threads && p.threads.url) {
+    out.push('<a class="btn btn-outline btn-sm" href="' + esc(p.threads.url) + '" target="_blank" rel="noopener">스레드에서 보기 ↗</a>');
+  }
+  return out.join('');
+}
+
+/* 계정 카드의 연결 블록 */
+function threadsAccBlockHtml(a) {
+  const st = threadsConnStatus(a);
+  const conn = st.conn;
+  const lines = [];
+  lines.push('<div style="border:1px dashed ' + (st.ok ? '#a7f3d0' : '#e5e7eb') + ';background:' + (st.ok ? '#f0fdf9' : '#f9fafb') + ';border-radius:12px;padding:10px 11px;margin:2px 0 10px;">');
+  lines.push('<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:' + (conn ? '6px' : '8px') + ';">');
+  lines.push('<span class="badge ' + st.cls + '">' + esc(st.text) + '</span>');
+  if (conn) lines.push('<span style="font-size:11px;color:var(--muted);">' + esc(threadsExpiryLabel(conn.expiresAt)) + '</span>');
+  lines.push('</div>');
+  if (conn) {
+    lines.push('<div style="font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:8px;">60일 토큰이 중계 서버에 있어요 · 앱을 닫아도 예약 발행돼요</div>');
+    if (String(a.handle || '').toLowerCase() !== ('@' + String(conn.username || '')).toLowerCase()) {
+      lines.push('<div style="font-size:11px;color:#b45309;line-height:1.6;margin-bottom:8px;">⚠️ 이 칸의 핸들 ' + esc(a.handle) + ' 과 연결된 스레드 계정 @' + esc(conn.username) + ' 이 달라요.</div>');
+    }
+    lines.push('<div style="display:flex;gap:6px;flex-wrap:wrap;">');
+    lines.push('<button class="btn btn-outline btn-sm" onclick="refreshThreadsToken(\'' + a.id + '\')">🔄 토큰 갱신</button>');
+    lines.push('<button class="btn btn-outline btn-sm" onclick="startThreadsConnect(\'' + a.id + '\')">🔗 다시 연결</button>');
+    lines.push('<button class="btn btn-danger btn-sm" onclick="disconnectThreads(\'' + a.id + '\')">연결 해제</button>');
+    lines.push('</div>');
+  } else {
+    lines.push('<button class="btn btn-primary btn-sm" style="width:100%;" onclick="startThreadsConnect(\'' + a.id + '\')">🔗 Threads 연결하기</button>');
+    lines.push('<div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.6;">사파리에 <b>그 계정으로 로그인된 상태</b>로 눌러 주세요 · 돌아오면 60일 토큰이 자동 저장돼요</div>');
+  }
+  lines.push('</div>');
+  return lines.join('');
+}
+
+function renderThreadsRelaySettings() {
+  const cfg = threadsCfg();
+  const u = document.getElementById('setThreadsRelayUrl');
+  const t = document.getElementById('setThreadsRelayToken');
+  if (u) u.value = cfg.relayUrl || '';
+  if (t) t.value = cfg.relayToken ? maskKey(cfg.relayToken) : '';
+  const badge = document.getElementById('threadsRelayBadge');
+  if (badge) {
+    badge.className = threadsRelayReady() ? 'badge badge-mint' : 'badge badge-warn';
+    badge.textContent = !threadsRelayReady() ? '중계 미설정' : (threadsRelaySource() === 'coupang' ? '링크 중계 공유' : '중계 연결됨');
+  }
+  const st = document.getElementById('threadsRelayStatus');
+  if (!st) return;
+  if (threadsRelayReady()) {
+    st.innerHTML = '✅ ' + (threadsRelaySource() === 'coupang' ? '쿠팡 <b>링크 중계 주소</b>를 같이 써요' : '스레드 중계 주소 저장됨') +
+      ' · 토큰 <b>' + (threadsRelayToken() ? esc(maskKey(threadsRelayToken())) : '없음') + '</b>' +
+      (/\/exec(\?|$)/.test(threadsRelayUrl()) ? '' : '<br><span style="color:#b45309;">⚠️ 주소가 <b>/exec</b>로 끝나는지 확인해 주세요.</span>');
+  } else {
+    st.textContent = '아직 중계 주소가 없어요 · 넣으면 계정별 [Threads 연결하기]와 자동 발행이 열립니다.';
+  }
+}
+
+function saveThreadsRelaySettings() {
+  const cfg = threadsCfg();
+  const uEl = document.getElementById('setThreadsRelayUrl');
+  const tEl = document.getElementById('setThreadsRelayToken');
+  const uRaw = uEl ? uEl.value.trim() : '';
+  const tRaw = tEl ? tEl.value.trim() : '';
+  const masked = cfg.relayToken ? maskKey(cfg.relayToken) : '';
+  cfg.relayUrl = uRaw;
+  if (tRaw && tRaw !== masked) cfg.relayToken = tRaw;
+  saveData();
+  renderThreadsRelaySettings();
+  if (threadsRelayReady()) toast('스레드 중계 설정을 저장했어요 (이 브라우저에만)');
+  else toast('저장했어요 · 스레드 중계 주소를 넣어야 연결할 수 있어요');
+}
+
+function clearThreadsRelaySettings() {
+  if (!confirm('스레드 중계 주소·토큰을 지울까요? (쿠팡 링크 중계 설정은 그대로 남아요)')) return;
+  const cfg = threadsCfg();
+  cfg.relayUrl = '';
+  cfg.relayToken = '';
+  saveData();
+  renderThreadsRelaySettings();
+  toast('스레드 중계 설정을 지웠어요');
+}
+
+function testThreadsRelay() {
+  if (!threadsRelayReady()) { toast('중계 주소를 먼저 넣고 저장해 주세요'); return; }
+  toast('중계 서버 확인 중…');
+  threadsRelayCall('ping', {}, 15000).then(function (res) {
+    if (!res.ok) {
+      showThreadsModal('<div class="sheet-title">중계 서버에 닿지 못했어요</div><p style="font-size:13px;line-height:1.7;">' +
+        esc(threadsRelayErrorLabel(res.error)) + '</p>' + threadsDetailText(res));
+      return;
+    }
+    const d = res.data || {};
+    const yes = function (v) { return v === 'set' ? '있음' : '없음'; };
+    showThreadsModal('<div class="sheet-title">중계 서버 연결 확인</div><p style="font-size:13px;line-height:1.9;">' +
+      '서비스: <b>' + esc(d.service || '?') + '</b> · 버전 <b>' + esc(d.version || '?') + '</b><br>' +
+      'Threads 앱 ID: <b>' + yes(d.threads_app_id) + '</b> · 앱 시크릿: <b>' + yes(d.has_secret) + '</b><br>' +
+      '보관 토큰: <b>' + esc(String(d.tokens || 0)) + '개</b></p>' +
+      (yes(d.threads_app_id) === '있음' && yes(d.has_secret) === '있음' ? '' : '<p style="font-size:12px;color:#b45309;line-height:1.7;">스크립트 속성에 THREADS_APP_ID·THREADS_APP_SECRET을 넣고 다시 배포해 주세요.</p>'));
+  });
 }
 
 /* ==========================================================================
@@ -5273,6 +5917,7 @@ function initLive() {
 
 refreshStats();
 initLive();
+handleThreadsCallback();
 
 </script>
 <script>
