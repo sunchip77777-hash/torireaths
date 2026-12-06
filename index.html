@@ -343,6 +343,37 @@
   .stat-box label { font-size: 10px; color: var(--muted); font-weight: 700; display: block; margin-bottom: 2px; }
   .ver-badge { font-size: 10px; color: #9ca3af; font-weight: 700; }
 
+  /* v7: 계정 순차 발행 설정 */
+  .seq-box { border: 1px solid #d1fae5; background: #f0fdf9; border-radius: 14px; padding: 14px; margin-top: 4px; }
+  .seq-preview { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+  .seq-empty { font-size: 12px; color: var(--muted); padding: 10px; background: #fff; border: 1px dashed var(--border); border-radius: 10px; text-align: center; }
+  .seq-prev-row { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+  .seq-seq { width: 22px; height: 22px; border-radius: 50%; background: var(--mint); color: #fff; font-size: 12px; font-weight: 800; display: grid; place-items: center; flex-shrink: 0; }
+  .seq-prev-main { flex: 1; min-width: 0; }
+  .seq-prev-handle { font-weight: 800; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .seq-prev-time { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .seq-prev-time b { color: #047857; font-size: 13px; }
+  .seq-move { display: flex; gap: 4px; flex-shrink: 0; }
+  .seq-move button:disabled { opacity: .35; }
+  .seq-foot { font-size: 11px; color: var(--muted); margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .seq-hint { color: #b45309; }
+
+  /* v7: 오늘 발행 큐 */
+  .queue-card { margin-bottom: 16px; border-color: #a7f3d0; }
+  .queue-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+  .queue-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .queue-row { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 10px; margin-top: 6px; background: #fff; flex-wrap: wrap; }
+  .queue-row.now { border-color: var(--mint); background: var(--mint-soft); box-shadow: 0 0 0 3px rgba(18,211,157,0.10); }
+  .queue-row.past { border-style: dashed; }
+  .queue-row.done { opacity: .5; }
+  .queue-time { font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+  .queue-handle { font-weight: 700; font-size: 13px; }
+  .queue-status { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .queue-row.now .queue-status { color: #047857; }
+  .queue-row.past .queue-status { color: #b45309; }
+  .queue-actions { display: flex; gap: 5px; margin-left: auto; }
+  .queue-foot { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
+
   @media (max-width: 600px) {
     .live-row, .news-row { flex-wrap: wrap; }
     .live-actions { width: 100%; justify-content: flex-end; }
@@ -687,11 +718,45 @@
             </select>
           </div>
           <div class="field">
-            <label>예약/발행 일시</label>
-            <input type="datetime-local" class="input" id="edSaveTime" />
+            <label>예약/발행 일시 <span style="font-size:11px;color:var(--muted);font-weight:600;">(비우면 저장하는 순간)</span></label>
+            <input type="datetime-local" class="input" id="edSaveTime" oninput="updateSeqPreview()" onchange="updateSeqPreview()" />
           </div>
         </div>
-        <div style="display:flex;justify-content:space-between;margin-top:10px;">
+        <div class="seq-box">
+          <div class="opt-row" style="margin-bottom:10px;">
+            <div>
+              <div style="font-size:13px;font-weight:700;">⏱ 계정 순차 발행</div>
+              <div style="font-size:11px;color:var(--muted);">한꺼번에 올리면 걸릴 수 있어서, 계정마다 시간차를 둬요</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="edSeqOn" onchange="updateSeqPreview()" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="grid-2">
+            <div class="field" style="margin-bottom:0;">
+              <label>계정 간 간격(분)</label>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <input type="number" class="input" id="edAccGap" min="1" max="120" step="1" style="flex:1;min-width:0;" oninput="updateSeqPreview()" />
+                <button class="btn btn-outline btn-sm" onclick="setAccGap(10)">10</button>
+                <button class="btn btn-outline btn-sm" onclick="setAccGap(15)">15</button>
+                <button class="btn btn-outline btn-sm" onclick="setAccGap(20)">20</button>
+              </div>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>본문 → 댓글 간격(분)</label>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <input type="number" class="input" id="edCommentGap" min="1" max="30" step="1" style="flex:1;min-width:0;" oninput="updateSeqPreview()" />
+                <button class="btn btn-outline btn-sm" onclick="setCommentGap(3)">3</button>
+                <button class="btn btn-outline btn-sm" onclick="setCommentGap(4)">4</button>
+                <button class="btn btn-outline btn-sm" onclick="setCommentGap(5)">5</button>
+              </div>
+            </div>
+          </div>
+          <div id="edSeqPreview" class="seq-preview"></div>
+          <div style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:10px;">↑/↓ 로 계정 발행 순서를 바꿀 수 있어요. 스레드는 앱이 직접 올리지 않아요 — 이 시각에 맞춰 복사해서 붙여넣으시면 돼요.</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:14px;">
           <button class="btn btn-outline" onclick="setStep(3)">← 초안으로</button>
           <button class="btn btn-primary" onclick="saveEditorPosts()">📦 보관함에 모두 저장하기</button>
         </div>
@@ -713,6 +778,7 @@
           <select class="input" id="postAccFilter" style="max-width:190px;" onchange="renderPosts()"></select>
         </div>
       </div>
+      <div id="publishQueueWrap"></div>
       <div class="card" style="margin-bottom:16px;">
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
           <div style="display:flex;gap:6px;flex-wrap:wrap;" id="postFilterBtns">
@@ -1144,6 +1210,7 @@ const DEFAULT_DATA = {
   coupang: { accessKey: '', secretKey: '', channel: '', proxyUrl: '', proxyToken: '' },
   linkPreview: false,
   accounts: [],
+  settings: { sequential: true, accountGapMin: 15, commentGapMin: 4, accountOrder: [] },
   personas: [
     {
       id: 'p1',
@@ -1243,6 +1310,7 @@ function loadData() {
     if (!raw) return structuredClone(DEFAULT_DATA);
     const parsed = JSON.parse(raw);
     const merged = { ...structuredClone(DEFAULT_DATA), ...parsed };
+    merged.settings = Object.assign({ sequential: true, accountGapMin: 15, commentGapMin: 4, accountOrder: [] }, merged.settings || {});
     // 기존 저장 데이터에 styleType이 없는 기본 페르소나 보정
     merged.personas = (merged.personas || []).map(p => {
       if (!p.styleType) {
@@ -1441,6 +1509,7 @@ function setStep(n) {
     pill.classList.toggle('active', i === n);
     pill.classList.toggle('done', i < n);
   }
+  if (n === 4) initSeqBlock();
 }
 
 function formatAffiliateUrl(rawLink, preventAutoPreview) {
@@ -1855,12 +1924,136 @@ function localIsoMinute(d) {
   return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
 }
 
+/* ---------- v7: 계정 순차 발행 ---------- */
+function seqClamp(v, min, max, def) {
+  const n = parseInt(v, 10);
+  if (isNaN(n)) return def;
+  return Math.min(max, Math.max(min, n));
+}
+function seqSettings() {
+  const s = state.settings || {};
+  return {
+    sequential: s.sequential !== false,
+    accountGapMin: seqClamp(s.accountGapMin, 1, 120, 15),
+    commentGapMin: seqClamp(s.commentGapMin, 1, 30, 4),
+    accountOrder: Array.isArray(s.accountOrder) ? s.accountOrder.slice() : []
+  };
+}
+function seqInputs() {
+  const onEl = document.getElementById('edSeqOn');
+  const accEl = document.getElementById('edAccGap');
+  const comEl = document.getElementById('edCommentGap');
+  return {
+    sequential: onEl ? !!onEl.checked : true,
+    accountGapMin: seqClamp(accEl ? accEl.value : 15, 1, 120, 15),
+    commentGapMin: seqClamp(comEl ? comEl.value : 4, 1, 30, 4)
+  };
+}
+function seqBaseTime() {
+  const el = document.getElementById('edSaveTime');
+  const v = el ? el.value : '';
+  return v || localIsoMinute(new Date());
+}
+function addMinutesIso(iso, min) {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return iso;
+  return localIsoMinute(new Date(d.getTime() + min * 60000));
+}
+function fmtHM(iso) {
+  if (!iso) return '--:--';
+  return String(iso).replace('T', ' ').slice(11, 16) || '--:--';
+}
+function orderedDrafts() {
+  const order = seqSettings().accountOrder;
+  if (!order.length) return currentDrafts.slice();
+  const rank = id => { const i = order.indexOf(id); return i === -1 ? 9999 : i; };
+  return currentDrafts.slice().sort((a, b) => {
+    const ra = rank(a.accId), rb = rank(b.accId);
+    if (ra !== rb) return ra - rb;
+    return currentDrafts.indexOf(a) - currentDrafts.indexOf(b);
+  });
+}
+function moveDraftOrder(accId, dir) {
+  const list = orderedDrafts().map(d => d.accId);
+  const i = list.indexOf(accId);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  const tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+  state.settings = Object.assign(seqSettings(), { accountOrder: list });
+  saveData();
+  updateSeqPreview();
+}
+function setAccGap(n) {
+  const el = document.getElementById('edAccGap');
+  if (el) el.value = n;
+  updateSeqPreview();
+}
+function setCommentGap(n) {
+  const el = document.getElementById('edCommentGap');
+  if (el) el.value = n;
+  updateSeqPreview();
+}
+function initSeqBlock() {
+  const onEl = document.getElementById('edSeqOn');
+  if (!onEl) return;
+  const s = seqSettings();
+  onEl.checked = s.sequential;
+  document.getElementById('edAccGap').value = s.accountGapMin;
+  document.getElementById('edCommentGap').value = s.commentGapMin;
+  updateSeqPreview();
+}
+function updateSeqPreview() {
+  const box = document.getElementById('edSeqPreview');
+  if (!box) return;
+  const g = seqInputs();
+  const base = seqBaseTime();
+  const drafts = orderedDrafts();
+  if (!drafts.length) {
+    box.innerHTML = `<div class="seq-empty">초안을 먼저 생성하면 여기에 계정별 발행 시각이 나와요.</div>`;
+    return;
+  }
+  const rows = drafts.map((d, i) => {
+    const off = g.sequential ? i * g.accountGapMin : 0;
+    const t = addMinutesIso(base, off);
+    const ct = d.comment ? addMinutesIso(t, g.commentGapMin) : '';
+    return `<div class="seq-prev-row">
+      <span class="seq-seq">${i + 1}</span>
+      <div class="seq-prev-main">
+        <div class="seq-prev-handle">${esc(d.handle)}</div>
+        <div class="seq-prev-time">본문 <b>${fmtHM(t)}</b>${ct ? ` → 댓글 <b>${fmtHM(ct)}</b>` : ' <span>(댓글 없음)</span>'}</div>
+      </div>
+      <span class="seq-move">
+        <button class="btn btn-outline btn-sm" onclick="moveDraftOrder('${esc(d.accId)}', -1)" ${i === 0 ? 'disabled' : ''} aria-label="위로">↑</button>
+        <button class="btn btn-outline btn-sm" onclick="moveDraftOrder('${esc(d.accId)}', 1)" ${i === drafts.length - 1 ? 'disabled' : ''} aria-label="아래로">↓</button>
+      </span>
+    </div>`;
+  }).join('');
+  const timeEl = document.getElementById('edSaveTime');
+  const srcNote = (timeEl && timeEl.value) ? '' : '<span class="seq-hint">저장하는 순간 시각 기준</span>';
+  box.innerHTML = rows + `<div class="seq-foot">${g.sequential
+    ? `계정 간 <b>${g.accountGapMin}분</b> · 본문→댓글 <b>${g.commentGapMin}분</b>`
+    : '계정 순차 발행 꺼짐 — 모두 같은 시각에 저장돼요'} ${srcNote}</div>`;
+}
+
 function saveEditorPosts() {
-  const status = document.getElementById('edSaveStatus').value;
-  const time = document.getElementById('edSaveTime').value || localIsoMinute(new Date());
+  const statusEl = document.getElementById('edSaveStatus');
+  const status = statusEl ? statusEl.value : 'draft';
   const platform = document.getElementById('edPlatform').value;
   const savedImages = editorMedia.filter(m => m.type === 'image').slice(0, 4).map(m => m.dataUrl);
-  currentDrafts.forEach(d => {
+  const g = seqInputs();
+  const baseTime = seqBaseTime();
+  const drafts = orderedDrafts();
+  state.settings = Object.assign(seqSettings(), {
+    sequential: g.sequential,
+    accountGapMin: g.accountGapMin,
+    commentGapMin: g.commentGapMin,
+    accountOrder: drafts.map(d => d.accId)
+  });
+  const batchId = 'batch_' + Date.now();
+  const seqTotal = drafts.length;
+  const firstTime = addMinutesIso(baseTime, 0);
+  drafts.forEach((d, i) => {
+    const t = addMinutesIso(baseTime, g.sequential ? i * g.accountGapMin : 0);
     state.posts.unshift({
       id: 'post_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
       handle: d.handle,
@@ -1870,17 +2063,26 @@ function saveEditorPosts() {
       comment: d.comment,
       images: savedImages,
       status,
-      time
+      time: t,
+      commentTime: addMinutesIso(t, g.commentGapMin),
+      batchId,
+      seq: i + 1,
+      seqTotal,
+      accountGapMin: g.accountGapMin,
+      commentGapMin: g.commentGapMin
     });
   });
   try {
     saveData();
   } catch (err) {
     // 용량 초과 시 이미지 제외하고 저장
-    state.posts.slice(0, currentDrafts.length).forEach(p => { p.images = []; });
+    state.posts.slice(0, drafts.length).forEach(p => { p.images = []; });
     saveData();
   }
-  toast(`${currentDrafts.length}건이 보관함에 저장됐어요!`);
+  const hint = (g.sequential && seqTotal > 1)
+    ? `${seqTotal}건 저장 · ${fmtHM(firstTime)} 시작 · 계정 간 ${g.accountGapMin}분 / 댓글 +${g.commentGapMin}분`
+    : `${seqTotal}건이 보관함에 저장됐어요!`;
+  toast(hint);
   go('posts');
 }
 
@@ -1911,6 +2113,8 @@ function renderPosts() {
       (overdue.length ? ` · <span style="color:#b45309;">시간 지난 예약 ${overdue.length}건</span>` : '') +
       ` · 임시저장 <b>${state.posts.filter(p => p.status === 'draft').length}건</b>`;
   }
+  renderPublishQueue();
+  startQueueTicker();
 
   const list = state.posts.filter(p => {
     if (postFilter !== 'all' && p.status !== postFilter) return false;
@@ -1929,7 +2133,7 @@ function renderPosts() {
     const late = isSched && (p.time || '').slice(0, 16) && (p.time || '').slice(0, 16) < nowIso.slice(0, 16);
     return `<div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;flex-wrap:wrap;">
-        <span style="font-weight:800;font-size:13px;">${esc(p.handle)}</span>
+        <span style="font-weight:800;font-size:13px;">${esc(p.handle)}${(p.seq && p.seqTotal > 1) ? ` <span class="badge badge-purple">#${p.seq}</span>` : ''}</span>
         <span style="display:flex;gap:6px;align-items:center;">
           <span class="badge ${p.status === 'published' ? 'badge-mint' : p.status === 'scheduled' ? 'badge-blue' : 'badge-warn'}">${statusLabel(p.status)}</span>
           ${late ? '<span class="badge badge-warn">시간 지남</span>' : ''}
@@ -1945,7 +2149,7 @@ function renderPosts() {
         <div class="stat-box"><label>성과 메모</label><input value="${esc(st.memo || '')}" placeholder="반응·링크 클릭 등" onchange="savePostStat('${p.id}','memo',this.value)" /></div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-top:10px;">
-        <span style="font-size:11px;color:var(--muted);">${(p.time || '').replace('T', ' ')}</span>
+        <span style="font-size:11px;color:var(--muted);">${esc(postTimeLine(p))}</span>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="btn btn-outline btn-sm" onclick="copyPost('${p.id}','body')">본문</button>
           ${p.comment ? `<button class="btn btn-outline btn-sm" onclick="copyPost('${p.id}','comment')">댓글</button>` : ''}
@@ -1958,6 +2162,117 @@ function renderPosts() {
     </div>`;
   }).join('');
 }
+/* ---------- v7: 오늘 발행 큐 ---------- */
+let queueTimer = null;
+function todayQueuePosts() {
+  const today = localIsoMinute(new Date()).slice(0, 10);
+  return state.posts.filter(p => p.status === 'scheduled' && p.time && String(p.time).slice(0, 10) === today)
+    .sort((a, b) => (a.time === b.time ? ((a.seq || 0) - (b.seq || 0)) : (a.time < b.time ? -1 : 1)));
+}
+function queueRowsFor(posts) {
+  const rows = [];
+  posts.forEach(p => {
+    if (!p.time) return;
+    rows.push({ postId: p.id, kind: 'body', at: String(p.time).slice(0, 16), handle: p.handle, seq: p.seq, done: !!p.bodyDone });
+    if (p.comment) {
+      rows.push({ postId: p.id, kind: 'comment', at: String(p.commentTime || p.time).slice(0, 16), handle: p.handle, seq: p.seq, done: !!p.commentDone });
+    }
+  });
+  rows.sort((a, b) => {
+    if (a.at !== b.at) return a.at < b.at ? -1 : 1;
+    if (a.kind !== b.kind) return a.kind === 'body' ? -1 : 1;
+    return (a.seq || 0) - (b.seq || 0);
+  });
+  return rows;
+}
+function queueRowStatus(rows, i, nowMs) {
+  const r = rows[i];
+  const at = new Date(r.at).getTime();
+  if (r.done) return { cls: 'done', text: '완료' };
+  if (at > nowMs) {
+    const m = Math.max(1, Math.ceil((at - nowMs) / 60000));
+    return { cls: 'future', text: m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분 후` : `${m}분 후` };
+  }
+  const next = rows[i + 1];
+  if (!next || new Date(next.at).getTime() > nowMs) return { cls: 'now', text: '지금 올릴 차례' };
+  return { cls: 'past', text: '지남' };
+}
+function renderPublishQueue() {
+  const wrap = document.getElementById('publishQueueWrap');
+  if (!wrap) return;
+  const posts = todayQueuePosts();
+  if (!posts.length) {
+    wrap.innerHTML = `<div class="card queue-card">
+      <div class="queue-head">
+        <div>
+          <h2 style="font-size:16px;font-weight:800;">⏱ 오늘 발행 큐</h2>
+          <div class="queue-sub">오늘 예약 대기 중인 글이 없어요. 4단계에서 상태를 <b>예약 대기</b>로 저장하면 계정 순서대로 여기에 떠요.</div>
+        </div>
+      </div>
+    </div>`;
+    return;
+  }
+  const nowMs = Date.now();
+  const rows = queueRowsFor(posts);
+  const left = rows.filter(r => !r.done).length;
+  const nextRow = rows.filter(r => !r.done && new Date(r.at).getTime() >= nowMs)[0];
+  const batches = Array.from(new Set(posts.map(p => p.batchId).filter(Boolean)));
+  wrap.innerHTML = `<div class="card queue-card">
+    <div class="queue-head">
+      <div>
+        <h2 style="font-size:16px;font-weight:800;">⏱ 오늘 발행 큐 <span class="badge badge-mint">${left}개 남음</span></h2>
+        <div class="queue-sub">${nextRow ? `다음: ${fmtHM(nextRow.at)} ${nextRow.kind === 'body' ? '본문' : '댓글'} ${esc(nextRow.handle)}` : '오늘 남은 발행이 없어요'} · 30초마다 자동 갱신</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-outline btn-sm" onclick="downloadTodayIcs()">📅 오늘 전체 캘린더</button>
+        <button class="btn btn-soft btn-sm" onclick="renderPublishQueue()">🔄 새로고침</button>
+      </div>
+    </div>
+    ${rows.map((r, i) => {
+      const st = queueRowStatus(rows, i, nowMs);
+      return `<div class="queue-row ${st.cls}">
+        <span class="queue-time">${fmtHM(r.at)}</span>
+        <span class="badge ${r.kind === 'body' ? 'badge-mint' : 'badge-blue'}">${r.kind === 'body' ? '본문' : '댓글'}</span>
+        <span class="queue-handle">${esc(r.handle)}${(r.seq && posts.length > 1) ? ` <span style="color:var(--muted);font-weight:600;">#${r.seq}</span>` : ''}</span>
+        <span class="queue-status">${st.text}</span>
+        <span class="queue-actions">
+          <button class="btn btn-outline btn-sm" onclick="copyPost('${r.postId}','${r.kind}')">복사</button>
+          <button class="btn ${r.done ? 'btn-soft' : 'btn-outline'} btn-sm" onclick="toggleQueueDone('${r.postId}','${r.kind}')">${r.done ? '✓' : '○'}</button>
+        </span>
+      </div>`;
+    }).join('')}
+    ${batches.length ? `<div class="queue-foot">${batches.map(b => {
+      const n = posts.filter(p => p.batchId === b).length;
+      return `<button class="btn btn-outline btn-sm" onclick="downloadBatchIcs('${esc(b)}')">📅 이 묶음 ${n}건 캘린더</button>`;
+    }).join('')}</div>` : ''}
+  </div>`;
+}
+function startQueueTicker() {
+  if (queueTimer) return;
+  queueTimer = setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    const page = document.getElementById('page-posts');
+    if (!page || !page.classList.contains('active')) return;
+    renderPublishQueue();
+  }, 30000);
+}
+function toggleQueueDone(postId, kind) {
+  const p = state.posts.find(x => x.id === postId);
+  if (!p) return;
+  if (kind === 'body') p.bodyDone = !p.bodyDone;
+  else p.commentDone = !p.commentDone;
+  saveData();
+  renderPublishQueue();
+}
+function postTimeLine(p) {
+  if (!p.time) return '시각 미정';
+  const t = String(p.time).replace('T', ' ');
+  if (!p.comment) return t + ' 발행';
+  const ct = String(p.commentTime || p.time).replace('T', ' ');
+  const short = ct.slice(0, 10) === t.slice(0, 10) ? ct.slice(11) : ct;
+  return t + ' 발행 · 댓글 ' + short;
+}
+
 function copyPost(id, part) {
   const p = state.posts.find(x => x.id === id);
   if (!p) return;
@@ -4409,31 +4724,94 @@ function savePostStat(id, key, val) {
   saveData();
 }
 
+function icsStamp(d) { return d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z'; }
+function icsEsc(s) {
+  return String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+}
+function icsEvent(ev) {
+  const start = ev.start;
+  const end = new Date(start.getTime() + (ev.durMin || 20) * 60000);
+  const lines = [
+    'BEGIN:VEVENT',
+    'UID:' + ev.uid + '@torireaths',
+    'DTSTAMP:' + icsStamp(new Date()),
+    'DTSTART:' + icsStamp(start),
+    'DTEND:' + icsStamp(end),
+    'SUMMARY:' + icsEsc(ev.summary),
+    'DESCRIPTION:' + icsEsc(ev.description)
+  ];
+  if (ev.alarmMin) {
+    lines.push('BEGIN:VALARM', 'TRIGGER:-PT' + ev.alarmMin + 'M', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc(ev.summary + ' 알림'), 'END:VALARM');
+  }
+  lines.push('END:VEVENT');
+  return lines;
+}
+function buildIcs(events, calName) {
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ToriReaths//KO', 'CALSCALE:GREGORIAN'];
+  if (calName) lines.push('X-WR-CALNAME:' + icsEsc(calName));
+  events.forEach(ev => { lines.push.apply(lines, icsEvent(ev)); });
+  lines.push('END:VCALENDAR');
+  return lines.join('\r\n');
+}
+function saveIcsFile(text, filename) {
+  const blob = new Blob([text], { type: 'text/calendar;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+}
+function postEvents(p) {
+  const bodyStart = new Date(p.time || Date.now());
+  if (isNaN(bodyStart.getTime())) return [];
+  const first = (p.body || '').split('\n')[0].slice(0, 40);
+  const evs = [{
+    uid: p.id + '-body',
+    start: bodyStart,
+    durMin: 20,
+    summary: '[본문] ' + (p.handle || '') + ' · ' + first,
+    description: (p.handle || '') + '\n\n' + (p.body || ''),
+    alarmMin: 5
+  }];
+  if (p.comment) {
+    const cStart = new Date(p.commentTime || p.time);
+    if (!isNaN(cStart.getTime())) {
+      evs.push({
+        uid: p.id + '-comment',
+        start: cStart,
+        durMin: 10,
+        summary: '[댓글] ' + (p.handle || '') + ' · ' + first,
+        description: (p.handle || '') + '\n\n[첫 댓글]\n' + p.comment,
+        alarmMin: 1
+      });
+    }
+  }
+  return evs;
+}
 function downloadPostIcs(id) {
   const p = state.posts.filter(function (x) { return x.id === id; })[0];
   if (!p) return;
-  let start = new Date(p.time || Date.now());
-  if (isNaN(start.getTime())) start = new Date();
-  const end = new Date(start.getTime() + 20 * 60000);
-  const fmt = function (d) { return d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z'; };
-  const escIcs = function (s) { return String(s || '').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;'); };
-  const title = '스레드 발행: ' + (p.body || '').split('\n')[0].slice(0, 40);
-  const body = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ToriReaths//KO', 'BEGIN:VEVENT',
-    'UID:' + p.id + '@torireaths', 'DTSTAMP:' + fmt(new Date()),
-    'DTSTART:' + fmt(start), 'DTEND:' + fmt(end),
-    'SUMMARY:' + escIcs(title),
-    'DESCRIPTION:' + escIcs((p.handle || '') + '\n\n' + (p.body || '') + (p.comment ? '\n\n[첫 댓글]\n' + p.comment : '')),
-    'BEGIN:VALARM', 'TRIGGER:-PT10M', 'ACTION:DISPLAY', 'DESCRIPTION:스레드 발행 10분 전', 'END:VALARM',
-    'END:VEVENT', 'END:VCALENDAR'
-  ].join('\r\n');
-  const blob = new Blob([body], { type: 'text/calendar;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'torireaths-' + p.id + '.ics';
-  a.click();
-  setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
-  toast('캘린더 파일을 만들었어요. 열어서 추가해 주세요!');
+  const events = postEvents(p);
+  if (!events.length) { toast('발행 시각이 없어 캘린더를 만들 수 없어요'); return; }
+  saveIcsFile(buildIcs(events, (p.handle || '') + ' 발행'), 'torireaths-' + p.id + '.ics');
+  toast(events.length + '개 일정(본문·댓글)을 만들었어요!');
+}
+function downloadBatchIcs(batchId) {
+  const posts = state.posts.filter(function (p) { return p.batchId === batchId; })
+    .sort(function (a, b) { return (a.seq || 0) - (b.seq || 0); });
+  if (!posts.length) { toast('이 묶음의 글이 없어요'); return; }
+  const events = [];
+  posts.forEach(function (p) { events.push.apply(events, postEvents(p)); });
+  saveIcsFile(buildIcs(events, '토리레쓰 순차 발행'), 'torireaths-' + batchId + '.ics');
+  toast(posts.length + '건 · ' + events.length + '개 일정을 만들었어요!');
+}
+function downloadTodayIcs() {
+  const posts = todayQueuePosts();
+  if (!posts.length) { toast('오늘 예약된 글이 없어요'); return; }
+  const events = [];
+  posts.forEach(function (p) { events.push.apply(events, postEvents(p)); });
+  saveIcsFile(buildIcs(events, '토리레쓰 오늘 발행'), 'torireaths-queue-' + localIsoMinute(new Date()).slice(0, 10) + '.ics');
+  toast(posts.length + '건 · ' + events.length + '개 일정을 만들었어요!');
 }
 
 /* ---------- 라이브 초기화 ---------- */

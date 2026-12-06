@@ -1,5 +1,5 @@
 /* 토리레쓰 service worker - network first (no HTTP cache), cache fallback */
-const CACHE = 'torireaths-v6-1';
+const CACHE = 'torireaths-v7';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
