@@ -2179,7 +2179,11 @@ function updateSeqPreview() {
     : '계정 순차 발행 꺼짐 — 모두 같은 시각에 저장돼요'} ${srcNote}</div>`;
 }
 
+let editorBusy = false;
 async function saveEditorPosts(mode) {
+  if (editorBusy) { toast('잠시만요, 처리 중이에요'); return; }
+  editorBusy = true;
+  try {
   mode = mode || 'save';
   const statusEl = document.getElementById('edSaveStatus');
   const status = mode === 'schedule' ? 'scheduled' : (statusEl ? statusEl.value : 'draft');
@@ -2264,7 +2268,8 @@ async function saveEditorPosts(mode) {
       const conn = threadsConn(acc);
       const pay = threadsPublishPayload(p);
       if (!conn || !pay.text || pay.tooLong) { failMsg = pay.tooLong ? '500자 초과' : '내용/연결 확인'; continue; }
-      const res = await threadsRelayCall('publishNow', { username: conn.username, text: pay.text, replyText: pay.replyText, postId: p.id }, 60000);
+      const imgs = (p.images && p.images.length) ? p.images : savedImages;
+      const res = await threadsRelayCall('publishNow', { username: conn.username, text: pay.text, replyText: pay.replyText, images: imgs, postId: p.id }, 90000);
       if (res.ok && res.data && res.data.thread_id) {
         p.threads = { threadId: res.data.thread_id, url: res.data.url || '', publishedAt: new Date().toISOString(), replyOk: !!res.data.reply_ok };
         p.status = 'published';
@@ -2287,10 +2292,11 @@ async function saveEditorPosts(mode) {
       let atMs = new Date(p.time || '').getTime();
       if (!atMs || isNaN(atMs) || atMs < Date.now() - 60000) { atMs = Date.now() + 60000; p.time = localIsoMinute(new Date(atMs)); }
       const commentMs = new Date(p.commentTime || p.time).getTime();
+      const imgs = (p.images && p.images.length) ? p.images : savedImages;
       const res = await threadsRelayCall('schedulePublish', {
-        username: conn.username, text: pay.text, replyText: pay.replyText,
+        username: conn.username, text: pay.text, replyText: pay.replyText, images: imgs,
         atMs: atMs, commentAtMs: (p.comment && commentMs > atMs) ? commentMs : 0, postId: p.id
-      }, 25000);
+      }, 45000);
       if (res.ok && res.data && res.data.job_id) {
         p.relayJob = { jobId: res.data.job_id, replyJobId: res.data.reply_job_id || '', at: res.data.at || p.time, status: 'pending' };
         okN++;
@@ -2300,6 +2306,9 @@ async function saveEditorPosts(mode) {
     }
     saveData(); renderPosts();
     toast(okN === created.length ? okN + '건 서버 예약 완료!' : `${okN}/${created.length}건 예약 (${failMsg})`);
+  }
+  } finally {
+    editorBusy = false;
   }
 }
 
@@ -3785,9 +3794,12 @@ function syncThreadsAccounts() {
   });
 }
 
+const postBusyIds = new Set();
 function publishPostNow(id) {
+  if (postBusyIds.has(id)) { toast('이미 올리는 중이에요'); return; }
   const p = state.posts.find(function (x) { return x.id === id; });
   if (!p) return;
+  if (p.status === 'published') { toast('이미 발행 완료된 글이에요'); return; }
   const acc = threadsAccountForPost(p);
   const conn = threadsConn(acc);
   if (!acc || !conn) {
@@ -3801,11 +3813,13 @@ function publishPostNow(id) {
   if (!pay.text) { toast('본문이 비어 있어요'); return; }
   if (pay.tooLong) { toast('스레드 500자 제한을 넘어요 · 본문 ' + pay.textLen + '자'); return; }
   const preview = pay.text.slice(0, 80) + (pay.text.length > 80 ? '…' : '');
-  const img = (p.images && p.images.length) ? '\n\n(사진 ' + p.images.length + '장은 자동 발행에 안 들어가요 — 공개 이미지 주소가 필요해요)' : '';
+  const img = (p.images && p.images.length) ? '\n\n(사진 ' + p.images.length + '장도 함께 올라가요!)' : '';
   if (!confirm('@' + conn.username + ' 계정으로 지금 스레드에 올릴까요?\n\n' + preview +
     (pay.replyText ? '\n\n→ 첫 댓글도 같이 올라가요 (' + pay.replyLen + '자)' : '') + img)) return;
+  postBusyIds.add(id);
   toast('스레드에 올리는 중…');
-  threadsRelayCall('publishNow', { username: conn.username, text: pay.text, replyText: pay.replyText, postId: p.id }, 60000).then(function (res) {
+  threadsRelayCall('publishNow', { username: conn.username, text: pay.text, replyText: pay.replyText, images: p.images || [], postId: p.id }, 90000).then(function (res) {
+    postBusyIds.delete(id);
     if (!res.ok) {
       showThreadsModal('<div class="sheet-title">발행하지 못했어요</div><p style="font-size:13px;line-height:1.7;">' +
         esc(threadsRelayErrorLabel(res.error)) + '</p>' + threadsDetailText(res));
@@ -3830,8 +3844,10 @@ function publishPostNow(id) {
 }
 
 function schedulePostToRelay(id) {
+  if (postBusyIds.has(id)) { toast('이미 예약 처리 중이에요'); return; }
   const p = state.posts.find(function (x) { return x.id === id; });
   if (!p) return;
+  if (p.relayJob && p.relayJob.status === 'pending') { toast('이미 서버 예약이 걸려 있어요'); return; }
   const acc = threadsAccountForPost(p);
   const conn = threadsConn(acc);
   if (!acc || !conn) { toast(p.handle + ' 계정을 먼저 연결해 주세요'); return; }
@@ -3843,10 +3859,12 @@ function schedulePostToRelay(id) {
   if (!atMs || isNaN(atMs)) { toast('발행 시각을 먼저 잡아 주세요 ([⏱ 시간 잡기])'); return; }
   if (atMs < Date.now() - 60000) { toast('이미 지난 시각이에요 · 시간을 다시 잡아 주세요'); return; }
   const commentMs = new Date(p.commentTime || p.time).getTime();
+  postBusyIds.add(id);
   threadsRelayCall('schedulePublish', {
-    username: conn.username, text: pay.text, replyText: pay.replyText,
+    username: conn.username, text: pay.text, replyText: pay.replyText, images: p.images || [],
     atMs: atMs, commentAtMs: (p.comment && commentMs > atMs) ? commentMs : 0, postId: p.id
-  }, 25000).then(function (res) {
+  }, 45000).then(function (res) {
+    postBusyIds.delete(id);
     if (!res.ok) {
       showThreadsModal('<div class="sheet-title">서버 예약을 걸지 못했어요</div><p style="font-size:13px;line-height:1.7;">' +
         esc(threadsRelayErrorLabel(res.error)) + '</p>' + threadsDetailText(res));

@@ -1,5 +1,5 @@
 /**
- * 토리레쓰 중계 서버 (Google Apps Script) — v9
+ * 토리레쓰 중계 서버 (Google Apps Script) — v10
  *
  * 토리레쓰 앱이 이 주소로 요청을 보내면
  *  1) 스레드 OAuth 인증 코드 → 60일 장기 토큰 교환·보관·갱신
@@ -121,7 +121,7 @@ function ping_() {
   return {
     ok: true,
     service: 'torireaths-relay',
-    version: '9',
+    version: '10',
     threads_app_id: cfg_('THREADS_APP_ID') ? 'set' : 'missing',
     has_secret: cfg_('THREADS_APP_SECRET') ? 'set' : 'missing',
     tokens: listTokens_().tokens.length,
@@ -258,24 +258,104 @@ function postUrl_(rec, threadId) {
   return 'https://www.threads.net/@' + rec.username + '/post/' + threadId;
 }
 
-/* 본문 1건 → 스레드 미디어 1건 (replyToId 있으면 답글) */
-function publishOne_(rec, text, replyToId) {
+/* ---------- 2.5) Drive 임시 이미지 호스팅 ---------- */
+function mediaFolder_() {
+  var it = DriveApp.getFoldersByName('_torireaths_media');
+  return it.hasNext() ? it.next() : DriveApp.createFolder('_torireaths_media');
+}
+
+function uploadImagesToDrive_(images) {
+  var urls = [];
+  var driveIds = [];
+  if (!Array.isArray(images) || !images.length) return { urls: urls, driveIds: driveIds };
+  var folder = null;
+  var limit = Math.min(images.length, 10);
+  for (var i = 0; i < limit; i++) {
+    var src = String(images[i] || '').trim();
+    if (!src) continue;
+    if (/^https?:\/\//i.test(src)) {
+      urls.push(src);
+      continue;
+    }
+    var m = src.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+    if (!m) continue;
+    try {
+      if (!folder) folder = mediaFolder_();
+      var mime = m[1];
+      var ext = mime.indexOf('png') >= 0 ? 'png' : 'jpg';
+      var bytes = Utilities.base64Decode(m[2]);
+      var blob = Utilities.newBlob(bytes, mime, 'tr_' + Date.now() + '_' + i + '.' + ext);
+      var file = folder.createFile(blob);
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      var fid = file.getId();
+      driveIds.push(fid);
+      urls.push('https://lh3.googleusercontent.com/d/' + fid);
+    } catch (err) {}
+  }
+  return { urls: urls, driveIds: driveIds };
+}
+
+function cleanupDriveFiles_(driveIds) {
+  if (!Array.isArray(driveIds) || !driveIds.length) return;
+  for (var i = 0; i < driveIds.length; i++) {
+    try {
+      var f = DriveApp.getFileById(driveIds[i]);
+      if (f) f.setTrashed(true);
+    } catch (err) {}
+  }
+}
+
+/* 본문 1건 → 스레드 미디어 1건 (사진 1장 IMAGE / 2~10장 CAROUSEL / 없으면 TEXT, replyToId 있으면 답글) */
+function createThreadContainer_(userId, token, params) {
+  var url = GRAPH + '/v1.0/' + userId + '/threads';
+  params.access_token = token;
+  return httpJson_(url, 'post', params);
+}
+
+function publishOne_(rec, text, replyToId, imageUrls) {
   var userId = ensureUserId_(rec, false);
   if (!userId) return { ok: false, error: 'user_id_missing' };
-  var url = GRAPH + '/v1.0/' + userId + '/threads?media_type=TEXT&text=' + enc_(text) +
-    (replyToId ? '&reply_to_id=' + enc_(replyToId) : '') +
-    '&access_token=' + enc_(rec.access_token);
-  var container = httpJson_(url, 'post');
+  var imgs = (!replyToId && Array.isArray(imageUrls)) ? imageUrls.filter(Boolean) : [];
+  var container = null;
+
+  var buildAndCreate = function (uid) {
+    if (imgs.length >= 2) {
+      var childIds = [];
+      for (var i = 0; i < Math.min(imgs.length, 10); i++) {
+        var ch = createThreadContainer_(uid, rec.access_token, {
+          media_type: 'IMAGE',
+          image_url: imgs[i],
+          is_carousel_item: 'true'
+        });
+        if (!ch || !ch.id) return ch || { error: 'carousel_item_failed' };
+        childIds.push(ch.id);
+      }
+      Utilities.sleep(1500);
+      return createThreadContainer_(uid, rec.access_token, {
+        media_type: 'CAROUSEL',
+        children: childIds.join(','),
+        text: text
+      });
+    } else if (imgs.length === 1) {
+      return createThreadContainer_(uid, rec.access_token, {
+        media_type: 'IMAGE',
+        image_url: imgs[0],
+        text: text
+      });
+    } else {
+      var p = { media_type: 'TEXT', text: text };
+      if (replyToId) p.reply_to_id = replyToId;
+      return createThreadContainer_(uid, rec.access_token, p);
+    }
+  };
+
+  container = buildAndCreate(userId);
   if ((!container || !container.id) && container && container.error && container.error.code === 100) {
     userId = ensureUserId_(rec, true);
-    if (userId) {
-      url = GRAPH + '/v1.0/' + userId + '/threads?media_type=TEXT&text=' + enc_(text) +
-        (replyToId ? '&reply_to_id=' + enc_(replyToId) : '') +
-        '&access_token=' + enc_(rec.access_token);
-      container = httpJson_(url, 'post');
-    }
+    if (userId) container = buildAndCreate(userId);
   }
   if (!container || !container.id) return { ok: false, error: 'container_failed', detail: container };
+  if (imgs.length) Utilities.sleep(2000);
   var media = publishContainer_(userId, rec.access_token, container.id);
   if (!media || !media.id) return { ok: false, error: 'publish_failed', detail: media, creation_id: container.id };
   return { ok: true, thread_id: String(media.id) };
@@ -283,10 +363,10 @@ function publishOne_(rec, text, replyToId) {
 
 function publishContainer_(userId, token, creationId) {
   var res = null;
-  for (var i = 0; i < 3; i++) {
+  for (var i = 0; i < 4; i++) {
     res = httpJson_(GRAPH + '/v1.0/' + userId + '/threads_publish?creation_id=' + enc_(creationId) + '&access_token=' + enc_(token), 'post');
     if (res && res.id) return res;
-    if (i < 2) Utilities.sleep(4000);
+    if (i < 3) Utilities.sleep(4000);
   }
   return res;
 }
@@ -300,24 +380,43 @@ function publishNow_(p) {
   var rec = ensureToken_(p.username);
   if (!rec) return { ok: false, error: 'account_not_linked' };
 
-  var main = publishOne_(rec, text, '');
-  if (!main.ok) return main;
-  var out = {
-    ok: true,
-    username: rec.username,
-    thread_id: main.thread_id,
-    url: postUrl_(rec, main.thread_id)
-  };
-  if (replyText) {
-    var rep = publishOne_(rec, replyText, main.thread_id);
-    out.reply_ok = !!rep.ok;
-    out.reply_id = rep.ok ? rep.thread_id : '';
-    if (!rep.ok) {
-      out.reply_error = rep.error;
-      out.reply_detail = rep.detail;
+  var postId = String(p.postId || '').trim();
+  var cache = CacheService.getScriptCache();
+  if (postId && cache.get('pub:' + postId)) {
+    return { ok: false, error: 'already_published' };
+  }
+  if (postId) cache.put('pub:' + postId, '1', 180);
+
+  var uploaded = uploadImagesToDrive_(p.images);
+  try {
+    var main = publishOne_(rec, text, '', uploaded.urls);
+    if (!main.ok) {
+      if (postId) cache.remove('pub:' + postId);
+      return main;
+    }
+    var out = {
+      ok: true,
+      username: rec.username,
+      thread_id: main.thread_id,
+      url: postUrl_(rec, main.thread_id),
+      image_count: uploaded.urls.length
+    };
+    if (replyText) {
+      var rep = publishOne_(rec, replyText, main.thread_id, []);
+      out.reply_ok = !!rep.ok;
+      out.reply_id = rep.ok ? rep.thread_id : '';
+      if (!rep.ok) {
+        out.reply_error = rep.error;
+        out.reply_detail = rep.detail;
+      }
+    }
+    return out;
+  } finally {
+    if (uploaded.driveIds.length) {
+      Utilities.sleep(1500);
+      cleanupDriveFiles_(uploaded.driveIds);
     }
   }
-  return out;
 }
 
 /* ---------- 3) 예약 발행 ---------- */
@@ -366,12 +465,18 @@ function schedulePublish_(p) {
   var rec = ensureToken_(p.username);
   if (!rec) return { ok: false, error: 'account_not_linked' };
 
+  var postIdStr = String(p.postId || '');
+  if (postIdStr) cancelJob_({ postId: postIdStr });
+
+  var uploaded = uploadImagesToDrive_(p.images);
   var body = {
     id: newJobId_(),
     kind: 'body',
     username: rec.username,
-    postId: String(p.postId || ''),
+    postId: postIdStr,
     text: text,
+    imageUrls: uploaded.urls,
+    driveIds: uploaded.driveIds,
     atMs: atMs,
     status: 'pending',
     created_at: Date.now(),
@@ -454,70 +559,81 @@ function queueStatus_() {
 }
 
 function pumpSchedule_() {
-  var now = Date.now();
-  var ids = jobIds_();
-  var done = 0, failed = 0, skipped = 0;
-  for (var i = 0; i < ids.length && done + failed < MAX_PUMP; i++) {
-    var job = getJob_(ids[i]);
-    if (!job || job.status !== 'pending') continue;
-    if (Number(job.atMs || 0) > now) continue;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(8000)) return { ok: true, busy: true };
+  try {
+    var now = Date.now();
+    var ids = jobIds_();
+    var done = 0, failed = 0, skipped = 0;
+    for (var i = 0; i < ids.length && done + failed < MAX_PUMP; i++) {
+      var job = getJob_(ids[i]);
+      if (!job || job.status !== 'pending') continue;
+      if (Number(job.atMs || 0) > now) continue;
 
-    if (job.kind === 'reply') {
-      var parent = job.parentId ? getJob_(job.parentId) : null;
-      if (!parent) {
+      if (job.kind === 'reply') {
+        var parent = job.parentId ? getJob_(job.parentId) : null;
+        if (!parent) {
+          job.status = 'failed';
+          job.error = 'parent_missing';
+          job.finished_at = new Date().toISOString();
+          saveJob_(job);
+          failed++;
+          continue;
+        }
+        if (parent.status === 'failed' || parent.status === 'canceled') {
+          job.status = 'canceled';
+          job.error = 'parent_failed';
+          job.finished_at = new Date().toISOString();
+          saveJob_(job);
+          continue;
+        }
+        if (parent.status !== 'done' || !parent.thread_id) { skipped++; continue; }
+      }
+
+      job.status = 'running';
+      job.started_at = new Date().toISOString();
+      saveJob_(job);
+
+      var rec = ensureToken_(job.username);
+      var res;
+      if (!rec) {
+        res = { ok: false, error: 'account_not_linked' };
+      } else if (job.kind === 'reply') {
+        var pj = getJob_(job.parentId);
+        res = publishOne_(rec, job.text, pj.thread_id, []);
+      } else {
+        res = publishOne_(rec, job.text, '', job.imageUrls || []);
+        if (res.ok && job.replyText) {
+          var rep = publishOne_(rec, job.replyText, res.thread_id, []);
+          job.reply_ok = !!rep.ok;
+          job.reply_id = rep.ok ? rep.thread_id : '';
+          if (!rep.ok) job.reply_error = rep.error;
+        }
+      }
+
+      if (job.driveIds && job.driveIds.length) {
+        Utilities.sleep(1000);
+        cleanupDriveFiles_(job.driveIds);
+      }
+
+      if (res.ok) {
+        job.status = 'done';
+        job.thread_id = res.thread_id;
+        job.url = postUrl_(rec, res.thread_id);
+        done++;
+      } else {
         job.status = 'failed';
-        job.error = 'parent_missing';
-        job.finished_at = new Date().toISOString();
-        saveJob_(job);
+        job.error = res.error || 'failed';
+        job.detail = res.detail || null;
         failed++;
-        continue;
       }
-      if (parent.status === 'failed' || parent.status === 'canceled') {
-        job.status = 'canceled';
-        job.error = 'parent_failed';
-        job.finished_at = new Date().toISOString();
-        saveJob_(job);
-        continue;
-      }
-      if (parent.status !== 'done' || !parent.thread_id) { skipped++; continue; }
+      job.finished_at = new Date().toISOString();
+      saveJob_(job);
     }
-
-    job.status = 'running';
-    job.started_at = new Date().toISOString();
-    saveJob_(job);
-
-    var rec = ensureToken_(job.username);
-    var res;
-    if (!rec) {
-      res = { ok: false, error: 'account_not_linked' };
-    } else if (job.kind === 'reply') {
-      var pj = getJob_(job.parentId);
-      res = publishOne_(rec, job.text, pj.thread_id);
-    } else {
-      res = publishOne_(rec, job.text, '');
-      if (res.ok && job.replyText) {
-        var rep = publishOne_(rec, job.replyText, res.thread_id);
-        job.reply_ok = !!rep.ok;
-        job.reply_id = rep.ok ? rep.thread_id : '';
-        if (!rep.ok) job.reply_error = rep.error;
-      }
-    }
-
-    if (res.ok) {
-      job.status = 'done';
-      job.thread_id = res.thread_id;
-      job.url = postUrl_(rec, res.thread_id);
-      done++;
-    } else {
-      job.status = 'failed';
-      job.error = res.error || 'failed';
-      job.detail = res.detail || null;
-      failed++;
-    }
-    job.finished_at = new Date().toISOString();
-    saveJob_(job);
+    return { ok: true, done: done, failed: failed, waiting: skipped, now: new Date(now).toISOString() };
+  } finally {
+    lock.releaseLock();
   }
-  return { ok: true, done: done, failed: failed, waiting: skipped, now: new Date(now).toISOString() };
 }
 
 /* ---------- 예약 트리거 ---------- */
