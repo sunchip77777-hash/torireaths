@@ -1479,7 +1479,10 @@ function go(page) {
     b.classList.toggle('active', b.dataset.page === page);
   });
   if (page === 'editor') renderEditorInit();
-  if (page === 'posts') renderPosts();
+  if (page === 'posts') {
+    renderPosts();
+    if (threadsRelayReady()) syncThreadsAccounts().then(function (ok) { if (ok) renderPosts(); });
+  }
   if (page === 'benchmarks') renderBenchmarks();
   if (page === 'accounts') {
     renderAccounts();
@@ -5955,6 +5958,7 @@ function initLive() {
 refreshStats();
 initLive();
 handleThreadsCallback();
+if (threadsRelayReady()) syncThreadsAccounts().then(function (ok) { if (ok) { renderAccounts(); renderPosts(); } });
 
 </script>
 <script>
