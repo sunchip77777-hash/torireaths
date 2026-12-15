@@ -825,11 +825,15 @@
             </div>
           </div>
           <div id="edSeqPreview" class="seq-preview"></div>
-          <div style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:10px;">↑/↓ 로 계정 발행 순서를 바꿀 수 있어요. 스레드는 앱이 직접 올리지 않아요 — 이 시각에 맞춰 복사해서 붙여넣으시면 돼요.</div>
+          <div style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:10px;">↑/↓ 로 계정 발행 순서를 바꿀 수 있어요. 계정이 연결돼 있으면 아래 버튼으로 바로 올리거나 서버 예약을 걸 수 있어요.</div>
         </div>
-        <div style="display:flex;justify-content:space-between;margin-top:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px;">
           <button class="btn btn-outline" onclick="setStep(3)">← 초안으로</button>
-          <button class="btn btn-primary" onclick="saveEditorPosts()">📦 보관함에 모두 저장하기</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+            <button class="btn btn-outline" onclick="saveEditorPosts('save')">📦 보관만</button>
+            <button class="btn btn-soft" onclick="saveEditorPosts('schedule')">📤 서버 예약</button>
+            <button class="btn btn-primary" onclick="saveEditorPosts('now')">⚡ 바로 올리기</button>
+          </div>
         </div>
       </div>
     </section>
@@ -2175,14 +2179,33 @@ function updateSeqPreview() {
     : '계정 순차 발행 꺼짐 — 모두 같은 시각에 저장돼요'} ${srcNote}</div>`;
 }
 
-function saveEditorPosts() {
+async function saveEditorPosts(mode) {
+  mode = mode || 'save';
   const statusEl = document.getElementById('edSaveStatus');
-  const status = statusEl ? statusEl.value : 'draft';
+  const status = mode === 'schedule' ? 'scheduled' : (statusEl ? statusEl.value : 'draft');
   const platform = document.getElementById('edPlatform').value;
   const savedImages = editorMedia.filter(m => m.type === 'image').slice(0, 4).map(m => m.dataUrl);
   const g = seqInputs();
   const baseTime = seqBaseTime();
   const drafts = orderedDrafts();
+  if (!drafts.length) { toast('선택된 계정이 없어요'); return; }
+
+  if (mode === 'now' || mode === 'schedule') {
+    if (!threadsRelayReady()) {
+      toast('설정(⚙️)에서 스레드 중계 주소를 먼저 넣어 주세요');
+      return;
+    }
+    const missing = drafts.filter(d => {
+      const acc = state.accounts.find(a => a.id === d.accId || a.handle === d.handle);
+      return !acc || !threadsConn(acc);
+    });
+    if (missing.length) {
+      toast(missing.map(d => d.handle).join(', ') + ' 계정을 먼저 연결해 주세요');
+      return;
+    }
+    if (mode === 'now' && !confirm(drafts.length + '개 계정에 지금 바로 스레드로 올릴까요?')) return;
+  }
+
   state.settings = Object.assign(seqSettings(), {
     sequential: g.sequential,
     accountGapMin: g.accountGapMin,
@@ -2192,9 +2215,10 @@ function saveEditorPosts() {
   const batchId = 'batch_' + Date.now();
   const seqTotal = drafts.length;
   const firstTime = addMinutesIso(baseTime, 0);
+  const created = [];
   drafts.forEach((d, i) => {
     const t = addMinutesIso(baseTime, g.sequential ? i * g.accountGapMin : 0);
-    state.posts.unshift({
+    const post = {
       id: 'post_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
       handle: d.handle,
       personaName: d.personaName,
@@ -2210,7 +2234,9 @@ function saveEditorPosts() {
       seqTotal,
       accountGapMin: g.accountGapMin,
       commentGapMin: g.commentGapMin
-    });
+    };
+    state.posts.unshift(post);
+    created.push(post);
   });
   try {
     saveData();
@@ -2219,11 +2245,62 @@ function saveEditorPosts() {
     state.posts.slice(0, drafts.length).forEach(p => { p.images = []; });
     saveData();
   }
-  const hint = (g.sequential && seqTotal > 1)
-    ? `${seqTotal}건 저장 · ${fmtHM(firstTime)} 시작 · 계정 간 ${g.accountGapMin}분 / 댓글 +${g.commentGapMin}분`
-    : `${seqTotal}건이 보관함에 저장됐어요!`;
-  toast(hint);
+
+  if (mode === 'save') {
+    const hint = (g.sequential && seqTotal > 1)
+      ? `${seqTotal}건 저장 · ${fmtHM(firstTime)} 시작 · 계정 간 ${g.accountGapMin}분 / 댓글 +${g.commentGapMin}분`
+      : `${seqTotal}건이 보관함에 저장됐어요!`;
+    toast(hint);
+    go('posts');
+    return;
+  }
+
   go('posts');
+  if (mode === 'now') {
+    toast(created.length + '건 스레드에 올리는 중…');
+    let okN = 0, failMsg = '';
+    for (const p of created) {
+      const acc = threadsAccountForPost(p);
+      const conn = threadsConn(acc);
+      const pay = threadsPublishPayload(p);
+      if (!conn || !pay.text || pay.tooLong) { failMsg = pay.tooLong ? '500자 초과' : '내용/연결 확인'; continue; }
+      const res = await threadsRelayCall('publishNow', { username: conn.username, text: pay.text, replyText: pay.replyText, postId: p.id }, 60000);
+      if (res.ok && res.data && res.data.thread_id) {
+        p.threads = { threadId: res.data.thread_id, url: res.data.url || '', publishedAt: new Date().toISOString(), replyOk: !!res.data.reply_ok };
+        p.status = 'published';
+        p.bodyDone = true;
+        if (res.data.reply_ok) p.commentDone = true;
+        okN++;
+      } else {
+        failMsg = threadsRelayErrorLabel(res.error);
+      }
+    }
+    saveData(); renderPosts();
+    toast(okN === created.length ? okN + '건 모두 스레드에 올렸어요!' : `${okN}/${created.length}건 발행 (${failMsg})`);
+  } else if (mode === 'schedule') {
+    toast(created.length + '건 서버 예약 걸고 있어요…');
+    let okN = 0, failMsg = '';
+    for (const p of created) {
+      const acc = threadsAccountForPost(p);
+      const conn = threadsConn(acc);
+      const pay = threadsPublishPayload(p);
+      let atMs = new Date(p.time || '').getTime();
+      if (!atMs || isNaN(atMs) || atMs < Date.now() - 60000) { atMs = Date.now() + 60000; p.time = localIsoMinute(new Date(atMs)); }
+      const commentMs = new Date(p.commentTime || p.time).getTime();
+      const res = await threadsRelayCall('schedulePublish', {
+        username: conn.username, text: pay.text, replyText: pay.replyText,
+        atMs: atMs, commentAtMs: (p.comment && commentMs > atMs) ? commentMs : 0, postId: p.id
+      }, 25000);
+      if (res.ok && res.data && res.data.job_id) {
+        p.relayJob = { jobId: res.data.job_id, replyJobId: res.data.reply_job_id || '', at: res.data.at || p.time, status: 'pending' };
+        okN++;
+      } else {
+        failMsg = threadsRelayErrorLabel(res.error);
+      }
+    }
+    saveData(); renderPosts();
+    toast(okN === created.length ? okN + '건 서버 예약 완료!' : `${okN}/${created.length}건 예약 (${failMsg})`);
+  }
 }
 
 /* POSTS */
