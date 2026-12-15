@@ -160,12 +160,17 @@ function exchangeCode_(p) {
   var me = httpJson_(GRAPH + '/v1.0/me?fields=id,username&access_token=' + enc_(token), 'get');
   var username = (me && me.username) ? String(me.username) : '';
   if (!username) return { ok: false, error: 'profile_failed', detail: me || longRes };
-  if (!userId && me && me.id) userId = String(me.id);
+  var meVerified = false;
+  if (me && me.id) {
+    userId = String(me.id);
+    meVerified = true;
+  }
 
   var now = Date.now();
   var rec = {
     username: username,
     user_id: userId,
+    me_verified: meVerified,
     access_token: token,
     expires_at: new Date(now + expiresIn * 1000).toISOString(),
     updated_at: new Date(now).toISOString(),
@@ -237,11 +242,12 @@ function ensureToken_(username) {
   return rec;
 }
 
-function ensureUserId_(rec) {
-  if (rec.user_id) return rec.user_id;
+function ensureUserId_(rec, force) {
+  if (!force && rec.user_id && rec.me_verified) return rec.user_id;
   var me = httpJson_(GRAPH + '/v1.0/me?fields=id,username&access_token=' + enc_(rec.access_token), 'get');
   if (me && me.id) {
     rec.user_id = String(me.id);
+    rec.me_verified = true;
     if (me.username) rec.username = String(me.username);
     saveToken_(rec);
   }
@@ -254,12 +260,21 @@ function postUrl_(rec, threadId) {
 
 /* 본문 1건 → 스레드 미디어 1건 (replyToId 있으면 답글) */
 function publishOne_(rec, text, replyToId) {
-  var userId = ensureUserId_(rec);
+  var userId = ensureUserId_(rec, false);
   if (!userId) return { ok: false, error: 'user_id_missing' };
   var url = GRAPH + '/v1.0/' + userId + '/threads?media_type=TEXT&text=' + enc_(text) +
     (replyToId ? '&reply_to_id=' + enc_(replyToId) : '') +
     '&access_token=' + enc_(rec.access_token);
   var container = httpJson_(url, 'post');
+  if ((!container || !container.id) && container && container.error && container.error.code === 100) {
+    userId = ensureUserId_(rec, true);
+    if (userId) {
+      url = GRAPH + '/v1.0/' + userId + '/threads?media_type=TEXT&text=' + enc_(text) +
+        (replyToId ? '&reply_to_id=' + enc_(replyToId) : '') +
+        '&access_token=' + enc_(rec.access_token);
+      container = httpJson_(url, 'post');
+    }
+  }
   if (!container || !container.id) return { ok: false, error: 'container_failed', detail: container };
   var media = publishContainer_(userId, rec.access_token, container.id);
   if (!media || !media.id) return { ok: false, error: 'publish_failed', detail: media, creation_id: container.id };
